@@ -2,17 +2,27 @@ import { randomUUID } from "node:crypto";
 import {
   lstat,
   mkdir,
+  readdir,
   readFile,
   rename,
   unlink,
   writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
-import { Annotation as AnnotationSchema } from "@frames/protocol/schema";
+import {
+  Annotation as AnnotationSchema,
+  QueueOrder,
+} from "@frames/protocol/schema";
 import type { Annotation, CreateAnnotationInput } from "@frames/protocol/types";
 import { Context, Data, Effect, Layer, Schema, Semaphore } from "effect";
 import { annotationForDraft, step } from "../core/annotation-policy";
+import {
+  pending,
+  type State as QueueState,
+  step as queueStep,
+} from "../core/queue";
 import { annotationId } from "./annotation-boundary";
+import { QueueStore } from "./queue-store";
 export class StoreError extends Data.TaggedError("StoreError")<{
   readonly reason: string;
   readonly conflict?: boolean;
@@ -39,6 +49,10 @@ export function annotationStoreDirectory(project: string) {
   const directory = join(base, "annotations");
   const shots = join(project, ".frames", "shots");
   const mutex = Semaphore.makeUnsafe(1);
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
   const regularDirectory = async (path: string, create = false) => {
     if (create) await mkdir(path, { recursive: true });
     const info = await lstat(path);
@@ -76,12 +90,144 @@ export function annotationStoreDirectory(project: string) {
       throw error;
     }
   };
-  return Layer.succeed(AnnotationStore, {
+  const loadQueue = async (): Promise<QueueState> => {
+    const annotations: QueueState["annotations"][number][] = [];
+    try {
+      await regularDirectory(base);
+      await regularDirectory(directory);
+      for (const file of await readdir(directory)) {
+        if (!file.endsWith(".json")) continue;
+        const id = annotationId(file.slice(0, -5));
+        const annotation = await get(id);
+        if (annotation) annotations.push({ ...annotation, id });
+      }
+    } catch (error) {
+      if (!missing(error)) throw error;
+    }
+    let order: QueueState["order"] = [];
+    const orderPath = join(base, "queue.json");
+    try {
+      await regularFile(orderPath);
+      order = Schema.decodeUnknownSync(QueueOrder, {
+        onExcessProperty: "error",
+      })(JSON.parse(await readFile(orderPath, "utf8"))).ids;
+      if (new Set(order).size !== order.length)
+        throw new Error("Duplicate queue order IDs");
+    } catch (error) {
+      if (!missing(error)) throw error;
+    }
+    return { tag: "ready", annotations, order };
+  };
+  const atomicFile = async (path: string, bytes: string | Uint8Array) => {
+    const temporary = `${path}.${randomUUID()}.tmp`;
+    const failures: unknown[] = [];
+    try {
+      await writeFile(temporary, bytes, { flag: "wx", mode: 0o600 });
+      await rename(temporary, path);
+    } catch (error) {
+      failures.push(error);
+    }
+    try {
+      await unlink(temporary);
+    } catch (error) {
+      if (!missing(error)) failures.push(error);
+    }
+    if (failures.length)
+      throw new AggregateError(failures, "Atomic queue update failed");
+  };
+  const queue = Layer.succeed(QueueStore, {
+    execute: (input) =>
+      mutex
+        .withPermit(
+          Effect.tryPromise({
+            try: async () => {
+              const state = await loadQueue();
+              const command = queueStep(state, input)[1][0];
+              switch (command.tag) {
+                case "Reject":
+                  throw new StoreError({
+                    reason: command.reason,
+                    conflict: true,
+                  });
+                case "Snapshot":
+                  return command.annotations;
+                case "WriteAnnotation":
+                  await atomicFile(
+                    join(directory, `${command.annotation.id}.json`),
+                    `${JSON.stringify(command.annotation, null, 2)}\n`,
+                  );
+                  break;
+                case "WriteOrder":
+                  await regularDirectory(base, true);
+                  await atomicFile(
+                    join(base, "queue.json"),
+                    `${JSON.stringify({ version: 1, ids: command.ids }, null, 2)}\n`,
+                  );
+                  break;
+                case "DeleteAnnotation": {
+                  const id = command.annotation.id;
+                  const image = await readFile(join(shots, `${id}.png`));
+                  await unlink(join(shots, `${id}.png`));
+                  try {
+                    await unlink(join(directory, `${id}.json`));
+                  } catch (error) {
+                    try {
+                      await atomicFile(join(shots, `${id}.png`), image);
+                    } catch (restore) {
+                      throw new AggregateError(
+                        [error, restore],
+                        "Delete rollback failed",
+                      );
+                    }
+                    throw error;
+                  }
+                  break;
+                }
+              }
+              notify();
+              return pending(await loadQueue());
+            },
+            catch: (error) =>
+              error instanceof StoreError
+                ? error
+                : new StoreError({
+                    reason:
+                      "Could not update the annotation queue; check project permissions",
+                  }),
+          }),
+        )
+        .pipe(Effect.uninterruptible),
+    watch: (listener) =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          listeners.add(listener);
+        }),
+        () =>
+          Effect.sync(() => {
+            listeners.delete(listener);
+          }),
+      ),
+    shot: (id) =>
+      mutex.withPermit(
+        Effect.tryPromise({
+          try: async () => {
+            if (!(await get(id))) return undefined;
+            return new Uint8Array(
+              await readFile(join(shots, `${annotationId(id)}.png`)),
+            );
+          },
+          catch: () => new StoreError({ reason: "Could not read screenshot" }),
+        }),
+      ),
+  });
+  const annotations = Layer.succeed(AnnotationStore, {
     get: (id) =>
-      Effect.tryPromise({
-        try: () => get(id),
-        catch: () => new StoreError({ reason: "Could not read annotation" }),
-      }),
+      mutex.withPermit(
+        Effect.tryPromise({
+          try: () => get(id),
+          catch: () => new StoreError({ reason: "Could not read annotation" }),
+        }),
+      ),
     create: (draft, png) =>
       mutex
         .withPermit(
@@ -139,6 +285,7 @@ export function annotationStoreDirectory(project: string) {
                   failures,
                   "Atomic annotation write failed",
                 );
+              notify();
               return annotation;
             },
             catch: (error) =>
@@ -151,4 +298,5 @@ export function annotationStoreDirectory(project: string) {
         )
         .pipe(Effect.uninterruptible),
   });
+  return Layer.mergeAll(annotations, queue);
 }

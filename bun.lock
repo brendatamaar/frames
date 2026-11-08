@@ -54,6 +54,7 @@
       "name": "@frames/canvas",
       "version": "0.0.0",
       "dependencies": {
+        "@frames/protocol": "workspace:*",
         "@tailwindcss/vite": "4.3.5",
         "@use-gesture/react": "10.3.1",
         "react": "19.3.1",
@@ -69,6 +70,7 @@
         "frames": "./src/cli.ts",
       },
       "dependencies": {
+        "@frames/protocol": "workspace:*",
         "effect": "4.0.0-rc.118",
         "playwright-core": "1.64.1",
       },

@@ -2,6 +2,7 @@ import { useDrag, useWheel } from "@use-gesture/react";
 import { type FormEvent, useRef, useState } from "react";
 import type { Frame } from "../core/canvas";
 import { parseFrameId, parseRoute, parseWidth } from "./boundary";
+import { QueuePanel } from "./queue-panel";
 import { useCanvas } from "./store";
 
 function LiveFrame({ frame }: { frame: Frame }) {
@@ -171,33 +172,36 @@ export function App() {
           {error}
         </p>
       )}
-      <div
-        ref={workspace}
-        className="workspace flex-1 relative overflow-hidden"
-        data-testid="workspace"
-      >
-        <div className="pan-surface" {...bindPan()} />
-        {canvas.frames.length === 0 && (
-          <div className="empty-state pointer-events-none">
-            <p className="text-2xl font-semibold">
-              Your app, across every viewport.
-            </p>
-            <p className="mt-2 text-slate-500">
-              Add a route above to start a live frame.
-            </p>
-          </div>
-        )}
+      <div className="flex flex-1 min-h-0">
         <div
-          className="camera"
-          data-testid="camera"
-          style={{
-            transform: `translate(${canvas.camera.x}px, ${canvas.camera.y}px) scale(${canvas.camera.zoom})`,
-          }}
+          ref={workspace}
+          className="workspace flex-1 relative overflow-hidden"
+          data-testid="workspace"
         >
-          {canvas.frames.map((frame) => (
-            <LiveFrame key={frame.id} frame={frame} />
-          ))}
+          <div className="pan-surface" {...bindPan()} />
+          {canvas.frames.length === 0 && (
+            <div className="empty-state pointer-events-none">
+              <p className="text-2xl font-semibold">
+                Your app, across every viewport.
+              </p>
+              <p className="mt-2 text-slate-500">
+                Add a route above to start a live frame.
+              </p>
+            </div>
+          )}
+          <div
+            className="camera"
+            data-testid="camera"
+            style={{
+              transform: `translate(${canvas.camera.x}px, ${canvas.camera.y}px) scale(${canvas.camera.zoom})`,
+            }}
+          >
+            {canvas.frames.map((frame) => (
+              <LiveFrame key={frame.id} frame={frame} />
+            ))}
+          </div>
         </div>
+        <QueuePanel />
       </div>
     </main>
   );

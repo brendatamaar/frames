@@ -14,10 +14,15 @@ import {
   ProxyStartError,
   ProxyUpstreamError,
 } from "./proxy-service";
+import type { QueueConnection } from "./queue-socket";
 
+type SocketData =
+  | Bridge
+  | { readonly tag: "queue"; connection?: QueueConnection };
 type Bridge = {
+  readonly tag: "bridge";
   upstream: WebSocket;
-  downstream?: ServerWebSocket<Bridge>;
+  downstream?: ServerWebSocket<SocketData>;
   pending: (string | Uint8Array)[];
   pendingBytes: number;
 };
@@ -62,12 +67,13 @@ function openProxy(options: ProxyOptions) {
     : reachableHost;
   const abort = new AbortController();
   const bridges = new Set<Bridge>();
+  const queueConnections = new Set<QueueConnection>();
   const closeBridge = (bridge: Bridge) => {
     bridge.upstream.close();
     bridge.downstream?.close(1001, "Proxy connection closed");
     bridges.delete(bridge);
   };
-  const server = Bun.serve<Bridge>({
+  const server = Bun.serve<SocketData>({
     hostname: connection.host,
     port: connection.port,
     idleTimeout: 30,
@@ -75,6 +81,25 @@ function openProxy(options: ProxyOptions) {
       const denied = await authorizeRequest(request, connection);
       if (denied) return denied;
       const incoming = new URL(request.url);
+      if (options.queue && incoming.pathname === "/__frames/queue") {
+        if (request.headers.get("origin") !== incoming.origin)
+          return new Response("Forbidden origin", { status: 403 });
+        if (request.headers.get("upgrade")?.toLowerCase() !== "websocket")
+          return new Response("WebSocket required", { status: 426 });
+        if (listener.upgrade(request, { data: { tag: "queue" } })) return;
+        return new Response("Invalid WebSocket upgrade", { status: 400 });
+      }
+      const shotId = incoming.pathname.match(
+        /^\/__frames\/shots\/(ann_[a-f0-9]{32})\.png$/,
+      )?.[1];
+      if (options.queue && shotId)
+        return options.queue.shot(
+          new Request(request, {
+            signal: AbortSignal.any([request.signal, abort.signal]),
+          }),
+          shotId,
+        );
+
       if (
         incoming.pathname === "/__frames/annotations" &&
         options.annotationHandler
@@ -170,6 +195,7 @@ function openProxy(options: ProxyOptions) {
           });
           socket.binaryType = "arraybuffer";
           const bridge: Bridge = {
+            tag: "bridge",
             upstream: socket,
             pending: [],
             pendingBytes: 0,
@@ -328,6 +354,19 @@ function openProxy(options: ProxyOptions) {
     },
     websocket: {
       open(socket) {
+        if (socket.data.tag === "queue") {
+          if (!options.queue) throw new Error("Queue endpoint missing");
+          const connection = options.queue.connect((message) => {
+            if (
+              socket.readyState === WebSocket.OPEN &&
+              socket.send(message) === -1
+            )
+              socket.close(1013, "Queue backpressure");
+          });
+          socket.data.connection = connection;
+          queueConnections.add(connection);
+          return;
+        }
         const bridge = socket.data;
         bridge.downstream = socket;
         for (const message of bridge.pending)
@@ -339,6 +378,17 @@ function openProxy(options: ProxyOptions) {
         bridge.pendingBytes = 0;
       },
       message(socket, message) {
+        if (socket.data.tag === "queue") {
+          const connection = socket.data.connection;
+          if (!connection) throw new Error("Queue connection not acquired");
+          void connection.receive(message).catch((error: unknown) => {
+            socket.close(1011, "Queue failed");
+            queueMicrotask(() => {
+              throw error;
+            });
+          });
+          return;
+        }
         if (socket.data.upstream.readyState !== WebSocket.OPEN)
           closeBridge(socket.data);
         else if (typeof message === "string")
@@ -346,16 +396,32 @@ function openProxy(options: ProxyOptions) {
         else socket.data.upstream.send(new Uint8Array(message));
       },
       close(socket) {
+        if (socket.data.tag === "queue") {
+          const connection = socket.data.connection;
+          if (connection) {
+            queueConnections.delete(connection);
+            void connection.dispose().catch((error: unknown) => {
+              queueMicrotask(() => {
+                throw error;
+              });
+            });
+          }
+          return;
+        }
         closeBridge(socket.data);
       },
     },
   });
   return {
     origin: parseOrigin(`http://${urlHost}:${server.port}`),
-    close: () => {
+    close: async () => {
       abort.abort();
+      const closing = [...queueConnections].map((connection) =>
+        connection.dispose(),
+      );
       for (const bridge of bridges) closeBridge(bridge);
       server.stop(true);
+      await Promise.all(closing);
     },
   };
 }
@@ -371,6 +437,6 @@ export const BunProxyLive = Layer.succeed(ProxyService, {
               "Could not start proxy: check upstream origin and local port",
           }),
       }),
-      (handle) => Effect.sync(handle.close),
+      (handle) => Effect.promise(handle.close),
     ),
 });

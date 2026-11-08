@@ -3,3 +3,9 @@ import type { Annotation as AnnotationSchema } from "./schema";
 export type Annotation = typeof AnnotationSchema.Type;
 export type CreateAnnotationInput =
   typeof import("./schema").CreateAnnotation.Type;
+export type QueueRequest = typeof import("./schema").QueueRequest.Type;
+export type QueueResponse = typeof import("./schema").QueueResponse.Type;
+export type AnnotationComment =
+  typeof import("./schema").AnnotationComment.Type;
+export type PendingAnnotation =
+  typeof import("./schema").PendingAnnotation.Type;

@@ -10,6 +10,7 @@ import { CliInputError, parseCli } from "./shell/cli-boundary";
 import { CliRuntime, CliRuntimeLive } from "./shell/cli-runtime";
 import { InspectorAssetLive } from "./shell/inspector-asset";
 import { runProxyCommand } from "./shell/proxy-command";
+import { queueEndpoint } from "./shell/queue-socket";
 
 const program = Effect.gen(function* () {
   const command = yield* Effect.try({
@@ -28,11 +29,13 @@ const program = Effect.gen(function* () {
     const assets = yield* CanvasAssetService;
     const canvasAssets = yield* assets.load;
     const annotations = yield* annotationHandler;
+    const queue = yield* queueEndpoint;
     return yield* runProxyCommand(
       command.upstream,
       command.connection,
       canvasAssets,
       annotations,
+      queue,
     );
   }
   const runtime = yield* CliRuntime;

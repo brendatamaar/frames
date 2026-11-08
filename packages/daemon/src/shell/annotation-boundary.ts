@@ -1,9 +1,10 @@
 import { CreateAnnotation } from "@frames/protocol/schema";
+import type { CreateAnnotationInput } from "@frames/protocol/types";
 import { Schema } from "effect";
 export const annotationId = (value: string) => {
   if (!/^ann_[a-f0-9]{32}$/.test(value))
     throw new Error("Invalid annotation ID");
-  return value;
+  return value as CreateAnnotationInput["id"];
 };
 export function parseCreate(value: unknown) {
   const draft = Schema.decodeUnknownSync(CreateAnnotation, {

@@ -51,3 +51,56 @@ export const CreateAnnotation = Schema.Struct({
   createdAt: Annotation.fields.createdAt,
   screenshotData: Schema.optional(Schema.String),
 });
+
+export const QueueRequestId = Schema.String.check(
+  Schema.isPattern(/^q_[0-9]{1,16}_[0-9]{1,16}$/),
+).pipe(Schema.brand("QueueRequestId"));
+export const AnnotationComment = Schema.String.check(
+  Schema.isPattern(/\S/),
+  Schema.isMaxLength(10000),
+).pipe(Schema.brand("AnnotationComment"));
+const QueueEnvelope = { requestId: QueueRequestId };
+export const QueueRequest = Schema.Union([
+  Schema.Struct({ ...QueueEnvelope, tag: Schema.Literal("queue/list") }),
+  Schema.Struct({
+    ...QueueEnvelope,
+    tag: Schema.Literal("annotation/edit"),
+    id: CreateAnnotation.fields.id,
+    comment: AnnotationComment,
+  }),
+  Schema.Struct({
+    ...QueueEnvelope,
+    tag: Schema.Literal("annotation/delete"),
+    id: CreateAnnotation.fields.id,
+  }),
+  Schema.Struct({
+    ...QueueEnvelope,
+    tag: Schema.Literal("queue/reorder"),
+    ids: Schema.Array(CreateAnnotation.fields.id),
+  }),
+]);
+export const PendingAnnotation = Schema.Struct({
+  ...Annotation.fields,
+  id: CreateAnnotation.fields.id,
+  status: Schema.Literal("pending"),
+});
+export const QueueResponse = Schema.Union([
+  Schema.Struct({
+    tag: Schema.Literal("queue/snapshot"),
+    requestId: QueueRequestId,
+    annotations: Schema.Array(PendingAnnotation),
+  }),
+  Schema.Struct({
+    tag: Schema.Literal("queue/error"),
+    requestId: Schema.optional(QueueRequestId),
+    message: Schema.String,
+  }),
+  Schema.Struct({ tag: Schema.Literal("queue/changed") }),
+]);
+export const QueueOrder = Schema.Struct({
+  version: Schema.Literal(1),
+  ids: Schema.Array(CreateAnnotation.fields.id),
+});
+export const decodeQueueResponse = Schema.decodeUnknownSync(QueueResponse, {
+  onExcessProperty: "error",
+});

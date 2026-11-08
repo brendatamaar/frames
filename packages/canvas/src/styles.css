@@ -117,3 +117,93 @@ body {
   min-width: 0;
   touch-action: none;
 }
+
+.queue-panel {
+  width: 340px;
+  flex: none;
+  overflow-y: auto;
+  border-left: 1px solid #cbd5e1;
+  background: white;
+  padding: 16px;
+  font-size: 13px;
+}
+.queue-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.queue-heading span {
+  color: #64748b;
+}
+.queue-error {
+  color: #b91c1c;
+  margin-bottom: 12px;
+}
+.queue-empty {
+  color: #64748b;
+  line-height: 1.6;
+}
+.queue-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.queue-list li {
+  border-top: 1px solid #e2e8f0;
+  padding: 16px 0;
+}
+.queue-route,
+.queue-source {
+  overflow-wrap: anywhere;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.queue-list img {
+  display: block;
+  max-height: 140px;
+  max-width: 100%;
+  object-fit: contain;
+  margin-bottom: 12px;
+  background: #f1f5f9;
+}
+.queue-list textarea {
+  display: block;
+  width: 100%;
+  min-height: 70px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 6px;
+  margin: 4px 0 8px;
+}
+.queue-list button {
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+.queue-list button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.queue-list details {
+  margin: 8px 0;
+}
+.queue-list summary {
+  cursor: pointer;
+  color: #475569;
+}
+.queue-list pre {
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 11px / 1.5 monospace;
+}
+.queue-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}

@@ -93,3 +93,10 @@ application Authorization headers require working in-page capture. Capture/save
 errors preserve the comment: Retry save uses the same ID/payload, while Cancel
 remaining keeps already saved targets and lets you start again. Queue management
 and delivery are separate M2 tasks.
+
+The canvas sidebar lists pending annotations and updates when a frame saves one.
+Edit a comment and choose Save comment, use ↑/↓ to reorder, or Delete annotation
+to remove its record and image. Ordering persists in `.frames/queue.json`;
+new pending records append to the queue. Sent/applied/resolved annotations are
+protected from pending-queue edits and deletion. Disconnected canvases reconnect
+and refresh their queue automatically.

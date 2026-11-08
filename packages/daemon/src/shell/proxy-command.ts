@@ -7,12 +7,14 @@ import type { CanvasAssets } from "./canvas-asset";
 import { CliRuntime } from "./cli-runtime";
 import { InspectorAssetService } from "./inspector-asset";
 import { ProxyService } from "./proxy-service";
+import type { QueueEndpoint } from "./queue-socket";
 
 export const runProxyCommand = (
   upstream: Origin,
   connection?: ConnectionConfig,
   canvasAssets?: CanvasAssets,
   annotationHandler?: AnnotationHandler,
+  queue?: QueueEndpoint,
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -52,6 +54,7 @@ export const runProxyCommand = (
                     inspectorScript: command.script,
                     canvasAssets,
                     annotationHandler,
+                    queue,
                     host: command.connection?.host,
                     port: command.connection?.port,
                     token:

@@ -29,3 +29,9 @@ and generates the screenshot path itself. The persisted annotation v1 shape is
 unchanged. The Bun export resolves Schema source for pre-build checks; Node uses
 the built runtime entry. Annotation JSON files live under `.frames/annotations/`
 and screenshots under `.frames/shots/` in the daemon's working project directory.
+
+The canvas queue uses native WebSocket messages on `/__frames/queue`.
+`QueueRequest`/`QueueResponse` define request IDs, pending snapshots, change
+notifications and explicit errors. Mutation replies echo the request ID; clients
+ignore stale connection attempts. `QueueOrder` documents the separate version-1
+`.frames/queue.json` metadata; it does not change annotation v1.
