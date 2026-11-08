@@ -70,11 +70,15 @@
       },
       "dependencies": {
         "effect": "4.0.0-rc.118",
+        "playwright-core": "1.64.1",
       },
     },
     "packages/inspector": {
       "name": "@frames/inspector",
       "version": "0.0.0",
+      "dependencies": {
+        "@zumer/snapdom": "3.7.0",
+      },
     },
     "packages/protocol": {
       "name": "@frames/protocol",

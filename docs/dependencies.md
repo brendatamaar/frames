@@ -47,3 +47,9 @@ to the canvas.
 M2 FR-4 declares svelte 5.57.3 directly in the Vite plugin for its compiler API.
 The installed package license is MIT; the exact version already served the
 Svelte fixture. No Effect dependency is introduced in the plugin.
+
+M2 FR-5 directly declares @zumer/snapdom 3.7.0 (MIT) in the inspector for a
+separately bundled lazy asset, and playwright-core 1.64.1 (Apache-2.0) in the
+daemon for scoped native fallback capture. Installed metadata verified both
+licenses; both exact versions were already in the lockfile. No browser download
+occurs at runtime; FRAMES_BROWSER points to an installed Chromium executable.

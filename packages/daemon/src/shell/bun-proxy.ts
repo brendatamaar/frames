@@ -75,6 +75,17 @@ function openProxy(options: ProxyOptions) {
       const denied = await authorizeRequest(request, connection);
       if (denied) return denied;
       const incoming = new URL(request.url);
+      if (
+        incoming.pathname === "/__frames/annotations" &&
+        options.annotationHandler
+      )
+        return options.annotationHandler(
+          new Request(request, {
+            signal: AbortSignal.any([request.signal, abort.signal]),
+          }),
+          `http://${urlHost}:${listener.port}`,
+        );
+
       if (options.canvasAssets && incoming.pathname === "/__frames/canvas")
         return new Response(null, {
           status: 308,

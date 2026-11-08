@@ -37,3 +37,17 @@ export const Annotation = Schema.Struct({
   ),
 });
 export const annotationJsonSchema = Schema.toJsonSchemaDocument(Annotation);
+
+/** Submission input; annotation v1 on disk remains unchanged. */
+export const CreateAnnotation = Schema.Struct({
+  version: Annotation.fields.version,
+  id: Schema.String.check(Schema.isPattern(/^ann_[a-f0-9]{32}$/)).pipe(
+    Schema.brand("AnnotationId"),
+  ),
+  comment: Annotation.fields.comment,
+  route: Annotation.fields.route,
+  viewport: Annotation.fields.viewport,
+  target: Annotation.fields.target,
+  createdAt: Annotation.fields.createdAt,
+  screenshotData: Schema.optional(Schema.String),
+});

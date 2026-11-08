@@ -1,6 +1,9 @@
 #!/usr/bin/env bun
 import { Effect, Layer } from "effect";
 import { version } from "../package.json";
+import { annotationHandler } from "./shell/annotation-api";
+import { annotationStoreDirectory } from "./shell/annotation-store";
+import { browserCaptureLayer } from "./shell/browser-capture";
 import { BunProxyLive } from "./shell/bun-proxy";
 import { CanvasAssetLive, CanvasAssetService } from "./shell/canvas-asset";
 import { CliInputError, parseCli } from "./shell/cli-boundary";
@@ -24,10 +27,12 @@ const program = Effect.gen(function* () {
   if (command.tag === "proxy") {
     const assets = yield* CanvasAssetService;
     const canvasAssets = yield* assets.load;
+    const annotations = yield* annotationHandler;
     return yield* runProxyCommand(
       command.upstream,
       command.connection,
       canvasAssets,
+      annotations,
     );
   }
   const runtime = yield* CliRuntime;
@@ -54,6 +59,8 @@ const program = Effect.gen(function* () {
       InspectorAssetLive,
       CanvasAssetLive,
       CliRuntimeLive,
+      annotationStoreDirectory(process.cwd()),
+      browserCaptureLayer(process.env.FRAMES_BROWSER),
     ),
   ),
 );

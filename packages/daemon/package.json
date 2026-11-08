@@ -8,6 +8,7 @@
     "frames": "./src/cli.ts"
   },
   "dependencies": {
-    "effect": "4.0.0-rc.118"
+    "effect": "4.0.0-rc.118",
+    "playwright-core": "1.64.1"
   }
 }

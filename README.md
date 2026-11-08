@@ -78,3 +78,18 @@ selection. The readout shows selectors, HTML, styles, geometry and source when
 available. While inspecting, app clicks are blocked in that frame; disabling
 Inspect clears its selection and restores app clicks. Other frames keep their
 own selection and inspection mode. The inspector uses an isolated Shadow DOM.
+
+To annotate, enable Inspect in a frame, select one or more elements, enter a
+comment and choose Save annotation. Each selected element gets its own pending
+record with the shared comment, cropped PNG, bounded DOM/styles, source when
+available, route and viewport. SnapDOM loads only at first capture. Records and
+images are written atomically under `.frames/annotations/` and `.frames/shots/`
+in the directory where the daemon was started. Keep `.frames/` ignored by Git.
+
+Degraded in-page capture uses a local native-browser fallback when FRAMES_BROWSER
+points to an installed Chromium executable. It verifies the target against the
+captured context and refuses mismatched state. Stateful form/media targets and
+application Authorization headers require working in-page capture. Capture/save
+errors preserve the comment: Retry save uses the same ID/payload, while Cancel
+remaining keeps already saved targets and lets you start again. Queue management
+and delivery are separate M2 tasks.

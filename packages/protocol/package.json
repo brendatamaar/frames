@@ -11,6 +11,7 @@
     },
     "./schema": {
       "types": "./src/schema.ts",
+      "bun": "./src/schema.ts",
       "default": "./dist/schema.js"
     }
   },

@@ -1,5 +1,6 @@
 import { Context, Data, type Effect, type Scope } from "effect";
 import type { Origin } from "../core/proxy-policy";
+import type { AnnotationHandler } from "./annotation-api";
 import type { CanvasAssets } from "./canvas-asset";
 
 export class ProxyStartError extends Data.TaggedError("ProxyStartError")<{
@@ -15,6 +16,7 @@ export interface ProxyOptions {
   readonly token?: string;
   readonly inspectorScript?: string;
   readonly canvasAssets?: CanvasAssets;
+  readonly annotationHandler?: AnnotationHandler;
 }
 export interface ProxyHandle {
   readonly origin: Origin;

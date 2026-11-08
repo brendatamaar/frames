@@ -34,3 +34,12 @@ for (const dir of [
   "examples/svelte-app",
 ])
   run(["run", "--cwd", dir, "build"]);
+
+run([
+  "build",
+  "packages/inspector/src/shell/capture-entry.ts",
+  "--target=browser",
+  "--minify",
+  "--format=esm",
+  "--outfile=packages/canvas/dist/capture.js",
+]);

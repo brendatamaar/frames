@@ -81,7 +81,15 @@ test.afterAll(async () => {
 test("Svelte proxy inspector resolves native elements, DOM fallback and source updates after HMR", async ({
   page,
 }) => {
+  const failures: string[] = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 400)
+      failures.push(`${response.status()} ${new URL(response.url()).pathname}`);
+  });
   await page.goto(origins.get("svelte") ?? "");
+  await expect(page.locator("main"), failures.join("\n")).toBeVisible();
+  expect(failures).toEqual([]);
   const host = page.locator("frames-inspector");
   await host.getByRole("button", { name: "Inspect", exact: true }).click();
   for (const [selector, file, token] of [

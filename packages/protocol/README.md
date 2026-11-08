@@ -21,3 +21,11 @@ inert text for consumers, not markup to execute. CreatedAt values conventionally
 Screenshot storage, annotation persistence and agent delivery remain M2 work;
 they were not implemented by the spike. Future wire-shape changes must be explicit
 and retain a version/migration decision, rather than silently redefining v1.
+
+M2 adds a `CreateAnnotation` API input assembled from the canonical annotation
+fields, with a constrained client-generated ID and optional PNG data URL.
+The daemon applies producer bounds, fixes status to pending and replies to empty,
+and generates the screenshot path itself. The persisted annotation v1 shape is
+unchanged. The Bun export resolves Schema source for pre-build checks; Node uses
+the built runtime entry. Annotation JSON files live under `.frames/annotations/`
+and screenshots under `.frames/shots/` in the daemon's working project directory.
