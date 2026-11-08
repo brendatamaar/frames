@@ -6,7 +6,7 @@ import { createServer, type ViteDevServer } from "vite";
 const servers = new Map<string, ViteDevServer>();
 const origins = new Map<string, string>();
 test.beforeAll(async () => {
-  for (const app of ["vue", "react"]) {
+  for (const app of ["vue", "react", "svelte"]) {
     const server = await createServer({
       root: resolve(`examples/${app}-app`),
       server: { host: "127.0.0.1", port: 0 },
@@ -24,21 +24,33 @@ test.afterAll(async () => {
   await Promise.all([...servers.values()].map((server) => server.close()));
 });
 
-for (const app of ["vue", "react"]) {
+for (const app of ["vue", "react", "svelte"]) {
   test(`${app}: native DOM stamps refer to original source without adding an inspector client`, async ({
     page,
   }) => {
     const origin = origins.get(app);
     if (!origin) throw new Error("Missing fixture origin");
     const samples =
-      app === "vue"
+      app !== "react"
         ? [
-            ["main", "src/App.vue", "<main>"],
-            ["h1", "src/App.vue", "<h1>"],
-            ["article", "src/Card.vue", "<article>"],
-            ["h2", "src/Card.vue", "<h2>"],
-            ["button", "src/App.vue", "<button "],
-            ["li", "src/App.vue", "<li "],
+            ["main", `src/App.${app === "vue" ? "vue" : "svelte"}`, "<main>"],
+            ["h1", `src/App.${app === "vue" ? "vue" : "svelte"}`, "<h1>"],
+            [
+              "article",
+              `src/Card.${app === "vue" ? "vue" : "svelte"}`,
+              "<article>",
+            ],
+            ["h2", `src/Card.${app === "vue" ? "vue" : "svelte"}`, "<h2>"],
+            [
+              "button",
+              `src/App.${app === "vue" ? "vue" : "svelte"}`,
+              "<button ",
+            ],
+            [
+              "li",
+              `src/App.${app === "vue" ? "vue" : "svelte"}`,
+              app === "vue" ? "<li " : "<li>",
+            ],
           ]
         : [
             ["main", "src/main.tsx", "<main>"],

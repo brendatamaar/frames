@@ -4,6 +4,7 @@ import { parseModule, parseRoot } from "./shell/boundary";
 import { applyEdits } from "./shell/edits";
 import { parseJsx } from "./shell/jsx";
 import { StampTransformError } from "./shell/parsers";
+import { parseSvelte } from "./shell/svelte";
 import { parseVue } from "./shell/vue";
 
 export default function frames(): Plugin {
@@ -29,9 +30,13 @@ export default function frames(): Plugin {
         if (command.tag !== "ParseSource")
           throw new Error("Expected source parser command");
         try {
-          const result = (module.kind === "vue" ? parseVue : parseJsx)(
-            command.module,
-          );
+          const parser =
+            module.kind === "vue"
+              ? parseVue
+              : module.kind === "svelte"
+                ? parseSvelte
+                : parseJsx;
+          const result = parser(command.module);
           if (result.diagnostic) this.warn(result.diagnostic);
           const [, plans] = step(state, {
             tag: "Parsed",

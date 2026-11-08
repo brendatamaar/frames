@@ -27,6 +27,7 @@ for (const production of [false, true]) {
   for (const [file, code] of [
     ["App.tsx", "const app = <main><button /></main>;"],
     ["App.vue", "<template><main><button /></main></template>"],
+    ["App.svelte", "<main><button>Ready</button></main>"],
   ]) {
     const result = await invoke(plugin.transform, code, resolve(file), {
       ssr: false,

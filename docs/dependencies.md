@@ -43,3 +43,7 @@ before use: zustand 5.1.0, @use-gesture/react 10.3.1 (and @use-gesture/core),
 tailwindcss 4.3.5 and @tailwindcss/vite 4.3.5. All use MIT licenses. Tailwind's
 native build tools are build-time dependencies only; no Effect runtime is added
 to the canvas.
+
+M2 FR-4 declares svelte 5.57.3 directly in the Vite plugin for its compiler API.
+The installed package license is MIT; the exact version already served the
+Svelte fixture. No Effect dependency is introduced in the plugin.

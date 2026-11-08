@@ -3,7 +3,7 @@
 Self-hosted context for coding agents. The code is the source of truth.
 
 M2 in progress: authenticated connections, the live canvas, inspector and
-Vue/React source stamps are available. The M1 fixture accuracy gate passes; see
+Vue/React/Svelte source stamps are available. The M1 fixture accuracy gate passes; see
 [spike results](spike/results.md) for measurements, choices and limitations.
 Annotations and agent delivery remain M2 work.
 See [PLAN.md](PLAN.md) for scope and [AGENTS.md](AGENTS.md) for contributor rules.
@@ -37,10 +37,10 @@ enforced and may block the inspector; Frames preserves those policies.
 Run the browser tests with bun run e2e (builds first; uses Node and installed Edge).
 Set FRAMES_BROWSER to another local Chromium executable if needed.
 
-Enable source stamps in a Vue/React Vite config with `frames()` from
+Enable source stamps in a Vue/React/Svelte Vite config with `frames()` from
 `@frames/vite-plugin`, before the framework plugin. It stamps native template/JSX
 elements during dev serving only; production builds and SSR remain unchanged.
-The example Vue/React configs already enable it. See
+The example Vue/React/Svelte configs already enable it. See
 [source mapping](docs/source-mapping.md) for coverage and limitations.
 
 Package names use the local @frames scope; npm availability is unverified.

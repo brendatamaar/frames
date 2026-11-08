@@ -34,6 +34,8 @@ test("generated lifecycle devOnly and nativeOnly properties with shrinking", () 
     { ...configure, production: true },
     { ...configure, command: "build" },
     { tag: "TransformRequested", module },
+    { tag: "TransformRequested", module: { ...module, kind: "svelte" } },
+    { tag: "Parsed", module: { ...module, kind: "svelte" }, sites },
     ...[true, false].flatMap((native) =>
       [true, false].map(
         (stamped): Input => ({
@@ -79,28 +81,29 @@ test("generated lifecycle devOnly and nativeOnly properties with shrinking", () 
   }
 });
 test("originalPositions and preserveSource for generated indentation and line endings", () => {
-  for (const newline of ["\n", "\r\n"])
-    for (let indent = 0; indent < 30; indent++) {
-      const prefix = `const app = (${newline}${" ".repeat(indent)}`;
-      const code = `${prefix}<main><button /></main>);`;
-      const input = { ...module, code };
-      const edits = planEdits(input, [
-        { ...sites[0], start: prefix.length, insert: prefix.length + 5 },
-        { ...sites[0], start: prefix.length + 6, insert: prefix.length + 13 },
-      ]);
-      expect(edits[0].text).toContain(
-        `data-frames-line={2} data-frames-column={${indent + 1}}`,
-      );
-      expect(edits[1].text).toContain(`data-frames-column={${indent + 7}}`);
-      let rendered = code;
-      for (const edit of [...edits].sort((a, b) => b.offset - a.offset))
-        rendered =
-          rendered.slice(0, edit.offset) +
-          edit.text +
-          rendered.slice(edit.offset);
-      for (const edit of edits) rendered = rendered.replace(edit.text, "");
-      expect(rendered).toBe(code);
-    }
+  for (const kind of ["jsx", "svelte"] as const)
+    for (const newline of ["\n", "\r\n"])
+      for (let indent = 0; indent < 30; indent++) {
+        const prefix = `const app = (${newline}${" ".repeat(indent)}`;
+        const code = `${prefix}<main><button /></main>);`;
+        const input = { ...module, code, kind };
+        const edits = planEdits(input, [
+          { ...sites[0], start: prefix.length, insert: prefix.length + 5 },
+          { ...sites[0], start: prefix.length + 6, insert: prefix.length + 13 },
+        ]);
+        expect(edits[0].text).toContain(
+          `data-frames-line={2} data-frames-column={${indent + 1}}`,
+        );
+        expect(edits[1].text).toContain(`data-frames-column={${indent + 7}}`);
+        let rendered = code;
+        for (const edit of [...edits].sort((a, b) => b.offset - a.offset))
+          rendered =
+            rendered.slice(0, edit.offset) +
+            edit.text +
+            rendered.slice(edit.offset);
+        for (const edit of edits) rendered = rendered.replace(edit.text, "");
+        expect(rendered).toBe(code);
+      }
 });
 test("boundary round trips and noAbsolutePaths reject traversal, dependencies and non-dev requests", () => {
   for (const file of ["src/App.tsx", 'src/quote"&.vue', "src/unicode-🌿.jsx"])

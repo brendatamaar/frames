@@ -69,3 +69,20 @@ no stamp; S4 must keep DOM fallback available.
 The inspector does not consume these attributes until S4. S5 owns the
 20-click-per-app measurement and the 90% milestone gate; these S3 samples do not
 substitute for that measurement.
+
+## M2: Vue, React and Svelte integration
+
+The same dev-only plugin now supports Svelte 5 native template elements through
+`svelte/compiler` 5.57.3 (MIT, verified from installed metadata). Put `frames()`
+before the framework plugin in all three Vite configurations. Svelte snippets,
+list/conditional blocks and component children retain their original positions;
+component wrappers and `svelte:element` do not receive guessed stamps. Script,
+style and comment text cannot introduce element sites. Exact-element inspector
+lookup and bounded DOM fallback are shared by all frameworks.
+
+Svelte compiler contracts cover LF/CRLF, escaped file paths, reserved attributes,
+idempotence, malformed syntax and real source maps. Browser contracts verify
+native file/line/column stamps, production exclusion, proxied click readouts,
+DOM fallback and moved source lines after HMR. Node smoke covers all three
+framework transforms with production and SSR disabled. M1's 20-click scores
+remain fixture-specific; they do not imply arbitrary-repository accuracy.

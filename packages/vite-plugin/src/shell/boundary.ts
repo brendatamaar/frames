@@ -36,8 +36,10 @@ export function parseModule(
   }
   const kind = file.endsWith(".vue")
     ? "vue"
-    : /\.[jt]sx$/.test(file)
-      ? "jsx"
-      : null;
+    : file.endsWith(".svelte")
+      ? "svelte"
+      : /\.[jt]sx$/.test(file)
+        ? "jsx"
+        : null;
   return kind ? { file, code, kind } : null;
 }

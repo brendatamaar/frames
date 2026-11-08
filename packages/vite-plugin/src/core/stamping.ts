@@ -1,6 +1,6 @@
 export type ProjectRoot = string & { readonly __projectRoot: unique symbol };
 export type SourceFile = string & { readonly __sourceFile: unique symbol };
-export type Kind = "vue" | "jsx";
+export type Kind = "vue" | "jsx" | "svelte";
 export interface ModuleSource {
   readonly file: SourceFile;
   readonly code: string;
