@@ -14,6 +14,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run smoke:examples
+      - run: bun run smoke:setup
   node:
     runs-on: ubuntu-latest
     steps:

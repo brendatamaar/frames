@@ -17,7 +17,8 @@
     "smoke:examples": "node scripts/example-smoke.mjs",
     "e2e": "bun run build && node node_modules/@playwright/test/cli.js test --config spike/playwright.config.ts",
     "compile": "bun run build && bun scripts/compile.mjs",
-    "smoke:binary": "node scripts/binary-smoke.mjs"
+    "smoke:binary": "node scripts/binary-smoke.mjs",
+    "smoke:setup": "node scripts/setup-smoke.mjs"
   },
   "dependencies": {
     "effect": "4.0.0-rc.118"

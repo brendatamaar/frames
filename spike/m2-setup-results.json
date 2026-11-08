@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-08T22:57:56.603Z",
+  "fixture": "existing React + Vite project with installed dependencies and no Frames plugin",
+  "framesDependenciesAlreadyInstalled": true,
+  "networkDownloadsIncluded": false,
+  "includes": [
+    "Frames package build",
+    "standalone compile",
+    "Vite plugin configuration",
+    "ignore entry",
+    "app and daemon startup",
+    "canvas and inspector checks",
+    "source stamp verification"
+  ],
+  "elapsedSeconds": 8.24,
+  "budgetSeconds": 300,
+  "outcome": "pass"
+}
