@@ -1,0 +1,7 @@
+{
+  "visibleFrames": 6,
+  "clickLatencyMs": [97, 69, 81, 73, 83, 80],
+  "pausedPixel": [240, 20, 20, 255],
+  "networkStoppedWhilePaused": true,
+  "resumeReloaded": true
+}

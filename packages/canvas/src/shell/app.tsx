@@ -4,9 +4,11 @@ import type { Frame } from "../core/canvas";
 import { parseFrameId, parseRoute, parseWidth } from "./boundary";
 import { QueuePanel } from "./queue-panel";
 import { useCanvas } from "./store";
+import { useFrameLifecycle } from "./use-frame-lifecycle";
 import { VariantsPanel } from "./variants-panel";
 
 function LiveFrame({ frame }: { frame: Frame }) {
+  const lifecycle = useFrameLifecycle();
   const dispatch = useCanvas((store) => store.dispatch);
   const zoom = useCanvas((store) => store.canvas.camera.zoom);
   const bind = useDrag(
@@ -25,6 +27,8 @@ function LiveFrame({ frame }: { frame: Frame }) {
   );
   return (
     <section
+      ref={lifecycle.section}
+      data-frame-state={lifecycle.state.tag}
       className="live-frame"
       aria-label={`${frame.route} at ${frame.width} px`}
       style={{
@@ -47,12 +51,32 @@ function LiveFrame({ frame }: { frame: Frame }) {
           ×
         </button>
       </div>
-      <iframe
-        title={`${frame.route} at ${frame.width} px`}
-        src={frame.route}
-        width={frame.width}
-        height={frame.height}
-      />
+      {lifecycle.state.tag === "paused" ? (
+        <img
+          className="frame-snapshot"
+          src={lifecycle.state.image}
+          width={frame.width}
+          height={frame.height}
+          alt={`Paused snapshot of ${frame.route} at ${frame.width} px`}
+        />
+      ) : (
+        <iframe
+          ref={lifecycle.frame}
+          onLoad={lifecycle.onLoad}
+          title={`${frame.route} at ${frame.width} px`}
+          src={frame.route}
+          width={frame.width}
+          height={frame.height}
+        />
+      )}
+      {lifecycle.state.tag === "paused" ? (
+        <p className="frame-status">Paused · return to view to reload</p>
+      ) : null}
+      {lifecycle.state.tag === "unavailable" ? (
+        <p className="frame-status" role="status">
+          {lifecycle.state.reason}
+        </p>
+      ) : null}
     </section>
   );
 }

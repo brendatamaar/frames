@@ -169,3 +169,9 @@ Build a standalone executable with `bun run compile`; verify it with
 `bun run smoke:binary`. Output is `.frames/dist/bin/frames` (`frames.exe` on
 Windows). See [compiled-binary checks](docs/compiled-binary.md) for embedded
 assets, native capture and platform/signing limits.
+
+Fully offscreen route frames capture a static PNG and unload their iframe.
+Returning them to view reloads the route, which resets transient in-frame app
+state. Failed captures keep the app live and show a status message. See
+[frame lifecycle measurements](docs/frame-performance.md) for the six-frame
+responsiveness contract and limitations.

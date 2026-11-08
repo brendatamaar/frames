@@ -241,3 +241,18 @@ body {
   height: 340px;
   border: 1px solid #cbd5e1;
 }
+
+.frame-snapshot {
+  display: block;
+  object-fit: none;
+  object-position: top left;
+}
+.frame-status {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 4px 8px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+}
