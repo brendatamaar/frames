@@ -45,3 +45,22 @@ The example Vue/React configs already enable it. See
 
 Package names use the local @frames scope; npm availability is unverified.
 Dependencies and their compatible licenses are recorded in docs/dependencies.md.
+
+For a daemon reachable from another machine, explicitly select a bind IP and
+configure `FRAMES_TOKEN` in the environment before starting it:
+
+    bun run packages/daemon/src/cli.ts proxy https://dev.example.test --host 0.0.0.0 --port 4310
+
+Tokens must contain 32–256 URL-safe letters, digits, underscores or hyphens.
+Non-loopback binding without a token is rejected. Open `/__frames/auth` on the
+daemon origin and enter the token; the browser receives an HttpOnly,
+SameSite=Strict session cookie used by frames, inspector assets and HMR sockets.
+API clients can send `X-Frames-Token` instead. Frames credentials are removed
+before forwarding; upstream application Authorization headers/cookies survive.
+Tokens are never accepted in URLs or printed. For encrypted access, use an SSH
+tunnel to the daemon (browser origin stays HTTP on loopback). Direct remote HTTP
+exposes the token to the network. TLS termination requires a proxy that validates
+the browser Origin, rewrites it to the daemon HTTP origin, preserves Host and
+marks the auth cookie Secure; Frames does not trust forwarded-protocol headers.
+Changing FRAMES_TOKEN and restarting revokes old cookies. A remote upstream with a loopback-only daemon needs no Frames token;
+upstream authentication remains the target application's responsibility.

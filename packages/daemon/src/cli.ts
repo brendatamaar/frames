@@ -9,13 +9,19 @@ import { runProxyCommand } from "./shell/proxy-command";
 
 const program = Effect.gen(function* () {
   const command = yield* Effect.try({
-    try: () => parseCli(process.argv.slice(2), process.env.NODE_ENV),
+    try: () =>
+      parseCli(
+        process.argv.slice(2),
+        process.env.NODE_ENV,
+        process.env.FRAMES_TOKEN,
+      ),
     catch: (error) =>
       error instanceof CliInputError
         ? error
         : new CliInputError({ reason: "Invalid command" }),
   });
-  if (command.tag === "proxy") return yield* runProxyCommand(command.upstream);
+  if (command.tag === "proxy")
+    return yield* runProxyCommand(command.upstream, command.connection);
   const runtime = yield* CliRuntime;
   yield* runtime.out(`frames ${version}`);
   return 0;

@@ -1,3 +1,4 @@
+import type { ConnectionConfig } from "./connection-policy";
 import type { Origin } from "./proxy-policy";
 
 export type InspectorScript = string & {
@@ -5,12 +6,20 @@ export type InspectorScript = string & {
 };
 export type State =
   | { readonly tag: "idle" }
-  | { readonly tag: "loading" | "starting"; readonly upstream: Origin }
+  | {
+      readonly tag: "loading" | "starting";
+      readonly upstream: Origin;
+      readonly connection?: ConnectionConfig;
+    }
   | { readonly tag: "serving"; readonly origin: Origin }
   | { readonly tag: "stopped" }
   | { readonly tag: "failed"; readonly reason: string };
 export type Input =
-  | { readonly tag: "Start"; readonly upstream: Origin }
+  | {
+      readonly tag: "Start";
+      readonly upstream: Origin;
+      readonly connection?: ConnectionConfig;
+    }
   | { readonly tag: "AssetLoaded"; readonly script: InspectorScript }
   | { readonly tag: "Started"; readonly origin: Origin }
   | { readonly tag: "StopRequested" }
@@ -21,6 +30,7 @@ export type Command =
       readonly tag: "StartProxy";
       readonly upstream: Origin;
       readonly script: InspectorScript;
+      readonly connection?: ConnectionConfig;
     }
   | { readonly tag: "AnnounceOrigin"; readonly origin: Origin }
   | { readonly tag: "ReportError"; readonly reason: string }
@@ -35,19 +45,28 @@ export function step(
     case "Start":
       if (state.tag === "idle")
         return [
-          { tag: "loading", upstream: input.upstream },
+          {
+            tag: "loading",
+            upstream: input.upstream,
+            connection: input.connection,
+          },
           [{ tag: "LoadInspector" }],
         ];
       break;
     case "AssetLoaded":
       if (state.tag === "loading")
         return [
-          { tag: "starting", upstream: state.upstream },
+          {
+            tag: "starting",
+            upstream: state.upstream,
+            connection: state.connection,
+          },
           [
             {
               tag: "StartProxy",
               upstream: state.upstream,
               script: input.script,
+              connection: state.connection,
             },
           ],
         ];

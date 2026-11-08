@@ -10,6 +10,8 @@ export class ProxyUpstreamError extends Data.TaggedError("ProxyUpstreamError")<{
 export interface ProxyOptions {
   readonly upstream: string;
   readonly port?: number;
+  readonly host?: string;
+  readonly token?: string;
   readonly inspectorScript?: string;
 }
 export interface ProxyHandle {

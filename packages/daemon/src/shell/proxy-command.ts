@@ -1,11 +1,15 @@
 import { Effect, type Scope } from "effect";
+import type { ConnectionConfig } from "../core/connection-policy";
 import { type Input, type State, step } from "../core/proxy-command";
 import type { Origin } from "../core/proxy-policy";
 import { CliRuntime } from "./cli-runtime";
 import { InspectorAssetService } from "./inspector-asset";
 import { ProxyService } from "./proxy-service";
 
-export const runProxyCommand = (upstream: Origin) =>
+export const runProxyCommand = (
+  upstream: Origin,
+  connection?: ConnectionConfig,
+) =>
   Effect.scoped(
     Effect.gen(function* () {
       const assets = yield* InspectorAssetService;
@@ -42,6 +46,12 @@ export const runProxyCommand = (upstream: Origin) =>
                   .start({
                     upstream: command.upstream,
                     inspectorScript: command.script,
+                    host: command.connection?.host,
+                    port: command.connection?.port,
+                    token:
+                      command.connection?.access.tag === "token"
+                        ? command.connection.access.secret
+                        : undefined,
                   })
                   .pipe(
                     Effect.map(
@@ -71,7 +81,7 @@ export const runProxyCommand = (upstream: Origin) =>
             }
           }
         });
-      const serve = dispatch({ tag: "Start", upstream }).pipe(
+      const serve = dispatch({ tag: "Start", upstream, connection }).pipe(
         Effect.flatMap(() =>
           state.tag === "failed" ? Effect.succeed(1) : Effect.never,
         ),

@@ -1,6 +1,12 @@
 import type { ServerWebSocket, WebSocketOptions } from "bun";
 import { Effect, Layer } from "effect";
 import { type Header, step } from "../core/proxy-policy";
+import { authorizeRequest } from "./connection-auth";
+import {
+  authCookie,
+  parseConnectionConfig,
+  sanitizeCredentials,
+} from "./connection-boundary";
 import { parseOrigin, parseProtocols } from "./proxy-boundary";
 import {
   type ProxyOptions,
@@ -28,6 +34,7 @@ function headersOf(headers: Headers): Header[] {
     .concat(
       headers
         .getSetCookie()
+        .filter((cookie) => cookie.split("=", 1)[0].trim() !== authCookie)
         .map((cookie): [string, string] => ["set-cookie", cookie]),
     );
 }
@@ -39,6 +46,20 @@ function toHeaders(pairs: readonly Header[]) {
 
 function openProxy(options: ProxyOptions) {
   const upstream = parseOrigin(options.upstream);
+  const connection = parseConnectionConfig(
+    options.host,
+    options.port,
+    options.token,
+  );
+  const reachableHost =
+    connection.host === "0.0.0.0"
+      ? "127.0.0.1"
+      : connection.host === "::"
+        ? "::1"
+        : connection.host;
+  const urlHost = reachableHost.includes(":")
+    ? `[${reachableHost}]`
+    : reachableHost;
   const abort = new AbortController();
   const bridges = new Set<Bridge>();
   const closeBridge = (bridge: Bridge) => {
@@ -47,10 +68,12 @@ function openProxy(options: ProxyOptions) {
     bridges.delete(bridge);
   };
   const server = Bun.serve<Bridge>({
-    hostname: "127.0.0.1",
-    port: options.port ?? 0,
+    hostname: connection.host,
+    port: connection.port,
     idleTimeout: 30,
     async fetch(request, listener) {
+      const denied = await authorizeRequest(request, connection);
+      if (denied) return denied;
       const incoming = new URL(request.url);
       if (
         options.inspectorScript !== undefined &&
@@ -95,7 +118,7 @@ function openProxy(options: ProxyOptions) {
             throw new Error("Invalid upgrade command");
           target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
           // Bun's client extension forwards headers required by authenticated dev servers.
-          const headers = new Headers(request.headers);
+          const headers = sanitizeCredentials(request.headers);
           for (const key of [
             "host",
             "connection",
@@ -189,7 +212,10 @@ function openProxy(options: ProxyOptions) {
         }
         const command = step(
           { tag: "ready" },
-          { tag: "HttpRequest", headers: headersOf(request.headers) },
+          {
+            tag: "HttpRequest",
+            headers: headersOf(sanitizeCredentials(request.headers)),
+          },
         )[1][0];
         if (command.tag !== "ForwardHttp")
           throw new Error("Invalid request command");
@@ -290,7 +316,7 @@ function openProxy(options: ProxyOptions) {
     },
   });
   return {
-    origin: parseOrigin(`http://127.0.0.1:${server.port}`),
+    origin: parseOrigin(`http://${urlHost}:${server.port}`),
     close: () => {
       abort.abort();
       for (const bridge of bridges) closeBridge(bridge);
