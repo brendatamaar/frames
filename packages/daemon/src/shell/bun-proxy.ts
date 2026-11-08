@@ -75,6 +75,30 @@ function openProxy(options: ProxyOptions) {
       const denied = await authorizeRequest(request, connection);
       if (denied) return denied;
       const incoming = new URL(request.url);
+      if (options.canvasAssets && incoming.pathname === "/__frames/canvas")
+        return new Response(null, {
+          status: 308,
+          headers: { location: "/__frames/canvas/" },
+        });
+      const canvasAsset = options.canvasAssets?.get(incoming.pathname);
+      if (canvasAsset) {
+        if (request.method !== "GET" && request.method !== "HEAD")
+          return new Response("Method not allowed", {
+            status: 405,
+            headers: { allow: "GET, HEAD" },
+          });
+        return new Response(
+          request.method === "HEAD" ? null : canvasAsset.bytes,
+          {
+            headers: {
+              "content-type": canvasAsset.contentType,
+              "cache-control": "no-store",
+              "x-content-type-options": "nosniff",
+            },
+          },
+        );
+      }
+
       if (
         options.inspectorScript !== undefined &&
         incoming.pathname.startsWith("/__frames/")

@@ -37,3 +37,9 @@ from installed metadata before declaration:
 S6 comparison-only dev dependencies: modern-screenshot 4.7.0 and @zumer/snapdom
 3.7.0, both MIT. Registry and installed metadata checked before use; neither
 declares runtime dependencies or enters the initial inspector bundle.
+
+M2 FR-2 canvas dependencies, checked against registry and installed metadata
+before use: zustand 5.1.0, @use-gesture/react 10.3.1 (and @use-gesture/core),
+tailwindcss 4.3.5 and @tailwindcss/vite 4.3.5. All use MIT licenses. Tailwind's
+native build tools are build-time dependencies only; no Effect runtime is added
+to the canvas.

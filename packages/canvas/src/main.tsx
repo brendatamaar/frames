@@ -1,10 +1,7 @@
 import { createRoot } from "react-dom/client";
+import { App } from "./shell/app";
+import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing root");
-createRoot(root).render(
-  <main>
-    <h1>Frames</h1>
-    <p>M0 scaffold</p>
-  </main>,
-);
+createRoot(root).render(<App />);

@@ -64,3 +64,10 @@ the browser Origin, rewrites it to the daemon HTTP origin, preserves Host and
 marks the auth cookie Secure; Frames does not trust forwarded-protocol headers.
 Changing FRAMES_TOKEN and restarting revokes old cookies. A remote upstream with a loopback-only daemon needs no Frames token;
 upstream authentication remains the target application's responsibility.
+
+Open `/__frames/canvas/` on the daemon origin for the live canvas. Add a route
+and choose a 390, 768 or 1440 px viewport. Each frame loads the real app through
+the daemon proxy. Drag frame headers to move frames, use Arrange to line them
+up, drag the background to pan, and use the wheel or zoom controls to zoom.
+Remove a frame with its header's × button. App interaction remains available
+inside each frame. Layouts currently live in browser memory; saved layouts are M3.

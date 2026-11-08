@@ -2,6 +2,7 @@ import { Effect, type Scope } from "effect";
 import type { ConnectionConfig } from "../core/connection-policy";
 import { type Input, type State, step } from "../core/proxy-command";
 import type { Origin } from "../core/proxy-policy";
+import type { CanvasAssets } from "./canvas-asset";
 import { CliRuntime } from "./cli-runtime";
 import { InspectorAssetService } from "./inspector-asset";
 import { ProxyService } from "./proxy-service";
@@ -9,6 +10,7 @@ import { ProxyService } from "./proxy-service";
 export const runProxyCommand = (
   upstream: Origin,
   connection?: ConnectionConfig,
+  canvasAssets?: CanvasAssets,
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -46,6 +48,7 @@ export const runProxyCommand = (
                   .start({
                     upstream: command.upstream,
                     inspectorScript: command.script,
+                    canvasAssets,
                     host: command.connection?.host,
                     port: command.connection?.port,
                     token:
