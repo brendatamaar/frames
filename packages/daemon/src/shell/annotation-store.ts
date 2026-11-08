@@ -22,9 +22,11 @@ import {
   type State as QueueState,
   step as queueStep,
 } from "../core/queue";
+import { step as statusStep } from "../core/status";
 import { AgentStore } from "./agent-store";
 import { annotationId } from "./annotation-boundary";
 import { QueueStore } from "./queue-store";
+import { StatusStore } from "./status-store";
 export class StoreError extends Data.TaggedError("StoreError")<{
   readonly reason: string;
   readonly conflict?: boolean;
@@ -373,5 +375,48 @@ export function annotationStoreDirectory(project: string) {
         )
         .pipe(Effect.uninterruptible),
   });
-  return Layer.mergeAll(annotations, queue, agents);
+  const statuses = Layer.succeed(StatusStore, {
+    history: mutex.withPermit(
+      Effect.tryPromise({
+        try: async () =>
+          (await loadQueue()).annotations.filter(
+            (item) => item.status !== "pending",
+          ),
+        catch: () =>
+          new StoreError({ reason: "Could not read annotation history" }),
+      }),
+    ),
+    change: (input) =>
+      mutex
+        .withPermit(
+          Effect.tryPromise({
+            try: async () => {
+              const commands = statusStep(await loadQueue(), input)[1];
+              for (const command of commands) {
+                if (command.tag === "Reject")
+                  throw new StoreError({
+                    reason: command.reason,
+                    conflict: true,
+                  });
+                for (const annotation of command.annotations) {
+                  await atomicFile(
+                    join(directory, `${annotationId(annotation.id)}.json`),
+                    `${JSON.stringify(annotation, null, 2)}\n`,
+                  );
+                  notify();
+                }
+              }
+            },
+            catch: (error) =>
+              error instanceof StoreError
+                ? error
+                : new StoreError({
+                    reason:
+                      "Could not update annotation status; refresh before retrying",
+                  }),
+          }),
+        )
+        .pipe(Effect.uninterruptible),
+  });
+  return Layer.mergeAll(annotations, queue, agents, statuses);
 }

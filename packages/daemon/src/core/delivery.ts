@@ -32,6 +32,7 @@ export type State =
       readonly tag: "ready";
       readonly prompt: Prompt;
       readonly mode: Extract<Mode, { readonly tag: "agent" }>;
+      readonly annotations: readonly Annotation[];
     }
   | {
       readonly tag: "running";
@@ -53,6 +54,7 @@ export type Command =
       readonly tag: "PreparePromptAndImages";
       readonly annotations: readonly Annotation[];
     }
+  | { readonly tag: "MarkSent"; readonly annotations: readonly Annotation[] }
   | { readonly tag: "PrintEmpty" }
   | { readonly tag: "PrintPrompt"; readonly prompt: Prompt }
   | {
@@ -103,7 +105,12 @@ export function step(
               [{ tag: "PrintPrompt", prompt: input.prompt }],
             ]
           : [
-              { tag: "ready", mode: state.mode, prompt: input.prompt },
+              {
+                tag: "ready",
+                mode: state.mode,
+                prompt: input.prompt,
+                annotations: state.annotations,
+              },
               [
                 {
                   tag: "StartAgent",
@@ -115,7 +122,10 @@ export function step(
       break;
     case "AgentStarted":
       if (state.tag === "ready")
-        return [{ tag: "running", mode: state.mode }, []];
+        return [
+          { tag: "running", mode: state.mode },
+          [{ tag: "MarkSent", annotations: state.annotations }],
+        ];
       break;
     case "AgentExited":
       if (state.tag === "running") {

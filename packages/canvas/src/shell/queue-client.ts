@@ -61,6 +61,7 @@ export function createQueueClient(
                   attempt,
                   requestId: response.requestId,
                   annotations: response.annotations,
+                  history: response.history,
                 });
                 break;
               case "queue/changed":

@@ -1,4 +1,5 @@
 import type {
+  Annotation,
   AnnotationComment,
   CreateAnnotationInput,
   PendingAnnotation,
@@ -24,12 +25,14 @@ export type Operation =
       readonly id: AnnotationId;
       readonly comment: AnnotationComment;
     }
+  | { readonly tag: "Resolve"; readonly id: AnnotationId }
   | { readonly tag: "Discard"; readonly id: AnnotationId }
   | { readonly tag: "Order"; readonly ids: readonly AnnotationId[] };
 interface Base {
   readonly attempt: Attempt;
   readonly sequence: number;
   readonly annotations: readonly PendingAnnotation[];
+  readonly history: readonly Annotation[];
 }
 export type State = Base &
   (
@@ -42,6 +45,7 @@ export const initial: State = {
   attempt: attempt(0),
   sequence: 0,
   annotations: [],
+  history: [],
 };
 export type Input =
   | { readonly tag: "Start" }
@@ -51,6 +55,7 @@ export type Input =
       readonly attempt: Attempt;
       readonly requestId: RequestId;
       readonly annotations: readonly PendingAnnotation[];
+      readonly history?: readonly Annotation[];
     }
   | { readonly tag: "Changed"; readonly attempt: Attempt }
   | {
@@ -112,6 +117,7 @@ export function step(
             attempt: nextAttempt,
             sequence: 0,
             annotations: state.annotations,
+            history: state.history,
           },
           [{ tag: "OpenSocket", attempt: nextAttempt }],
         ];
@@ -132,6 +138,7 @@ export function step(
                 attempt: state.attempt,
                 sequence: state.sequence,
                 annotations: input.annotations,
+                history: input.history ?? [],
               },
               [],
             ]
@@ -143,6 +150,7 @@ export function step(
             attempt: state.attempt,
             sequence: state.sequence,
             annotations: input.annotations,
+            history: input.history ?? [],
           },
           [],
         ];
@@ -167,6 +175,7 @@ export function step(
             attempt: state.attempt,
             sequence: state.sequence,
             annotations: state.annotations,
+            history: state.history,
             reason: input.reason,
           },
           [],
@@ -186,6 +195,7 @@ export function step(
             attempt: state.attempt,
             sequence: state.sequence,
             annotations: state.annotations,
+            history: state.history,
             reason: input.reason,
           },
           [],
@@ -203,6 +213,7 @@ export function step(
             attempt: state.attempt,
             sequence: state.sequence,
             annotations: state.annotations,
+            history: state.history,
             reason: input.reason,
           },
           [{ tag: "ScheduleReconnect", attempt: state.attempt, after: 1000 }],
@@ -215,6 +226,7 @@ export function step(
           attempt: state.attempt,
           sequence: state.sequence,
           annotations: [],
+          history: [],
         },
         [{ tag: "CloseSocket" }],
       ];

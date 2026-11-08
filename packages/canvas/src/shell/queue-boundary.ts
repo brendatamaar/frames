@@ -28,6 +28,8 @@ export function wireRequest(
         id: operation.id,
         comment: operation.comment,
       };
+    case "Resolve":
+      return { tag: "annotation/resolve", requestId, id: operation.id };
     case "Discard":
       return { tag: "annotation/delete", requestId, id: operation.id };
     case "Order":

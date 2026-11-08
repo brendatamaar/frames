@@ -5,6 +5,7 @@ import { decodeQueueResponse } from "@frames/protocol/schema";
 import type { QueueResponse } from "@frames/protocol/types";
 import type { WebSocketOptions } from "bun";
 import { Effect } from "effect";
+import { AgentStore } from "./agent-store";
 import { parsePng } from "./annotation-boundary";
 import { pngData, sampleDraft } from "./annotation-fixture";
 import { AnnotationStore, annotationStoreDirectory } from "./annotation-store";
@@ -29,6 +30,7 @@ test("real queue socket and screenshots require token/origin, echo IDs, notify a
           const endpoint = yield* queueEndpoint;
           const proxy = yield* ProxyService;
           const store = yield* AnnotationStore;
+          const agents = yield* AgentStore;
           const handle = yield* proxy.start({
             upstream: "http://127.0.0.1:1",
             inspectorScript: "/* inspector */",
@@ -128,6 +130,67 @@ test("real queue socket and screenshots require token/origin, echo IDs, notify a
               expect(new Uint8Array(await response.arrayBuffer())).toEqual(
                 parsePng(pngData),
               );
+            });
+            expect(
+              (yield* Effect.promise(() =>
+                request("annotation/resolve", { id: draft.id }),
+              )).tag,
+            ).toBe("queue/error");
+            yield* Effect.tryPromise(async () => {
+              const url = `${origin}/__frames/status`;
+              const headers = {
+                "x-frames-token": token,
+                "content-type": "application/json",
+              };
+              expect(
+                (await fetch(url, { method: "POST", body: "{}" })).status,
+              ).toBe(401);
+              expect(
+                (
+                  await fetch(url, {
+                    method: "POST",
+                    headers: { ...headers, origin: "http://foreign.test" },
+                    body: JSON.stringify({ ids: [draft.id] }),
+                  })
+                ).status,
+              ).toBe(403);
+              expect(
+                (
+                  await fetch(url, {
+                    method: "POST",
+                    headers,
+                    body: JSON.stringify({ ids: ["../bad"] }),
+                  })
+                ).status,
+              ).toBe(400);
+              expect(
+                (
+                  await fetch(url, {
+                    method: "POST",
+                    headers,
+                    body: " ".repeat(65537),
+                  })
+                ).status,
+              ).toBe(413);
+              expect(
+                (
+                  await fetch(url, {
+                    method: "POST",
+                    headers,
+                    body: JSON.stringify({ ids: [draft.id] }),
+                  })
+                ).status,
+              ).toBe(204);
+            });
+            expect((yield* store.get(draft.id))?.status).toBe("sent");
+            yield* agents.execute({ tag: "Apply", id: draft.id });
+            const resolved = yield* Effect.promise(() =>
+              request("annotation/resolve", { id: draft.id }),
+            );
+            expect(resolved).toMatchObject({
+              tag: "queue/snapshot",
+              annotations: [],
+              history: [{ id: draft.id, status: "resolved" }],
             });
           } finally {
             for (const timer of timers) clearTimeout(timer);

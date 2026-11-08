@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { initial, type Operation } from "../core/queue";
-import { parseComment } from "./queue-boundary";
+import { parseAnnotationId, parseComment } from "./queue-boundary";
 import { createQueueClient } from "./queue-client";
 export function QueuePanel() {
   const [state, setState] = useState(initial);
@@ -135,6 +135,45 @@ export function QueuePanel() {
           </li>
         ))}
       </ol>
+      <section aria-label="Annotation history">
+        <h2>Sent and completed</h2>
+        {state.history.length === 0 ? (
+          <p>No delivered annotations yet.</p>
+        ) : null}
+        <ol className="queue-list">
+          {state.history.map((annotation) => (
+            <li key={annotation.id} data-annotation-id={annotation.id}>
+              <article>
+                <p>
+                  {annotation.status} · {annotation.route}
+                </p>
+                <p>{annotation.comment}</p>
+                <img
+                  src={`/__frames/shots/${annotation.id}.png`}
+                  alt="Captured element"
+                />
+                {annotation.replies.map((reply) => (
+                  <p key={reply.id}>Agent: {reply.comment}</p>
+                ))}
+                {annotation.status === "applied" ? (
+                  <button
+                    type="button"
+                    disabled={!enabled}
+                    onClick={() =>
+                      request({
+                        tag: "Resolve",
+                        id: parseAnnotationId(annotation.id),
+                      })
+                    }
+                  >
+                    Resolve annotation
+                  </button>
+                ) : null}
+              </article>
+            </li>
+          ))}
+        </ol>
+      </section>
     </aside>
   );
 }

@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { annotationForDraft } from "../../../daemon/src/core/annotation-policy";
+import { sampleDraft } from "../../../daemon/src/shell/annotation-fixture";
 import { attempt, type Input, initial, type State, step } from "../core/queue";
 
 const generation = attempt(1),
@@ -16,10 +18,15 @@ const domain: Input[] = [
   { tag: "Dispose" },
 ];
 function check(inputs: readonly Input[]) {
-  let state: State = initial;
+  let state: State = {
+    ...initial,
+    history: [{ ...annotationForDraft(sampleDraft()), status: "sent" }],
+  };
   for (const input of inputs) {
     const [next, commands] = step(state, input);
     if (state.tag === "disposed") expect([next, commands]).toEqual([state, []]);
+    if (input.tag !== "Snapshot" && input.tag !== "Dispose")
+      expect(next.history).toEqual(state.history);
     if ("attempt" in input && input.attempt !== state.attempt)
       expect([next, commands]).toEqual([state, []]);
     if (state.tag === "offline" && input.tag === "Closed")

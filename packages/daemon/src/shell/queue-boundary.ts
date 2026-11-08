@@ -10,7 +10,9 @@ export function parseQueueRequest(value: unknown): Request {
     value,
   );
 }
-export function queueInput(request: Request): Input {
+export function queueInput(
+  request: Exclude<Request, { readonly tag: "annotation/resolve" }>,
+): Input {
   switch (request.tag) {
     case "queue/list":
       return { tag: "Refresh" };

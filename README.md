@@ -129,6 +129,13 @@ Frames passes the prompt on stdin and inherits the agent's output. A failed
 command produces a nonzero Frames exit code. Ctrl+C releases the connection and
 terminates the child process tree. Images remain in `.frames/delivery/` so prompt
 paths stay usable. The command never selects or retries an agent implicitly.
-Preview and delivery currently leave status unchanged; the full sent/resolved
-loop is the next M2 task. HTTP MCP and stdio were verified with the official SDK
+Preview leaves annotations pending. Explicit headless delivery marks the batch
+sent after stdin handoff, including when the agent later exits unsuccessfully.
+After editing code, the agent calls `mark_applied`; review the HMR update in the
+live frames and choose Resolve annotation in the Sent and completed history.
+Replies appear alongside the delivered record. Only applied records can be
+resolved. MCP read tools leave status unchanged; agents may apply pending records
+directly. If handoff status cannot be confirmed, inspect history before retrying
+the agent command. Status files are individually atomic; a filesystem error
+during a batch may leave some records sent. HTTP MCP and stdio were verified with the official SDK
 under Bun; process-tree cleanup was verified on Linux.

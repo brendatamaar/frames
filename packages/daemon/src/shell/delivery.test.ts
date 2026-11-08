@@ -20,6 +20,7 @@ import {
 import { mcpHttpHandler } from "./mcp-http";
 import { AgentMetadataLive } from "./mcp-tools";
 import { ProxyService } from "./proxy-service";
+import { queueEndpoint } from "./queue-socket";
 
 const run = promisify(execFile);
 const cli = resolve("packages/daemon/src/cli.ts");
@@ -60,10 +61,12 @@ test("send preview, local headless stdin and official stdio MCP use the running 
         yield* store.create(sampleDraft(), parsePng(pngData));
         const http = yield* mcpHttpHandler;
         const proxy = yield* ProxyService;
+        const queue = yield* queueEndpoint;
         const handle = yield* proxy.start({
           upstream: "http://127.0.0.1:1",
           inspectorScript: "",
           mcpHandler: http,
+          queue,
           token,
         });
         yield* Effect.tryPromise(async () => {
@@ -100,24 +103,6 @@ test("send preview, local headless stdin and official stdio MCP use the running 
           expect(await readFile(promptFile, "utf8")).toBe(
             preview.stdout.trimEnd() + "\n",
           );
-          await expect(
-            run(
-              "bun",
-              [
-                cli,
-                "send",
-                handle.origin,
-                "--",
-                process.execPath,
-                "-e",
-                "await Bun.stdin.text(); process.exit(7)",
-              ],
-              { cwd: consumer, env, timeout: 15000 },
-            ),
-          ).rejects.toMatchObject({
-            code: 1,
-            stderr: expect.stringContaining("code 7"),
-          });
           const client = new Client({ name: "stdio-contract", version: "1" });
           const transport = new StdioClientTransport({
             command: "bun",
@@ -153,7 +138,7 @@ test("send preview, local headless stdin and official stdio MCP use the running 
             "delivery",
           ]);
         });
-        expect((yield* store.get(sampleDraft().id))?.status).toBe("pending");
+        expect((yield* store.get(sampleDraft().id))?.status).toBe("sent");
       }),
     ).pipe(
       Effect.provide(

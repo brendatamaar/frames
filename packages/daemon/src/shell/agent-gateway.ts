@@ -28,6 +28,7 @@ export interface GatewayConnection {
     args: unknown,
     signal?: AbortSignal,
   ) => Promise<CallToolResult>;
+  readonly sent: (ids: readonly string[]) => Effect.Effect<void, GatewayError>;
   readonly list: Effect.Effect<readonly Annotation[], GatewayError>;
   readonly get: (id: string) => Effect.Effect<AgentContext, GatewayError>;
 }
@@ -95,6 +96,31 @@ export const AgentGatewayLive = Layer.succeed(AgentGateway, {
       };
       return {
         call,
+        sent: (ids) =>
+          Effect.tryPromise({
+            try: async (signal) => {
+              const response = await fetch(
+                new URL("/__frames/status", origin),
+                {
+                  method: "POST",
+                  redirect: "error",
+                  headers: {
+                    "content-type": "application/json",
+                    ...(token ? { "x-frames-token": token } : {}),
+                  },
+                  body: JSON.stringify({ ids }),
+                  signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+                },
+              );
+              if (response.status !== 204)
+                throw new Error("Status update rejected");
+            },
+            catch: () =>
+              new GatewayError({
+                reason:
+                  "Prompt was handed to the agent, but sent status could not be confirmed; inspect the queue before retrying",
+              }),
+          }),
         list: Effect.tryPromise({
           try: async () =>
             Schema.decodeUnknownSync(McpListResult)(

@@ -21,6 +21,8 @@ export const reservedHttp = (options: ProxyOptions) =>
             const { origin } = yield* ListenerOrigin;
             return yield* HttpEffect.fromWebHandler(async (request) => {
               const path = new URL(request.url).pathname;
+              if (path === "/__frames/status" && options.queue)
+                return options.queue.sent(request);
               if (path === "/__frames/mcp" && options.mcpHandler)
                 return options.mcpHandler(request);
               if (path === "/__frames/annotations" && options.annotationHandler)

@@ -61,6 +61,11 @@ export const AnnotationComment = Schema.String.check(
 ).pipe(Schema.brand("AnnotationComment"));
 const QueueEnvelope = { requestId: QueueRequestId };
 export const QueueRequest = Schema.Union([
+  Schema.Struct({
+    ...QueueEnvelope,
+    tag: Schema.Literal("annotation/resolve"),
+    id: CreateAnnotation.fields.id,
+  }),
   Schema.Struct({ ...QueueEnvelope, tag: Schema.Literal("queue/list") }),
   Schema.Struct({
     ...QueueEnvelope,
@@ -89,6 +94,11 @@ export const QueueResponse = Schema.Union([
     tag: Schema.Literal("queue/snapshot"),
     requestId: QueueRequestId,
     annotations: Schema.Array(PendingAnnotation),
+    history: Schema.optional(
+      Schema.Array(
+        Schema.Struct({ ...Annotation.fields, id: CreateAnnotation.fields.id }),
+      ),
+    ),
   }),
   Schema.Struct({
     tag: Schema.Literal("queue/error"),
@@ -120,3 +130,7 @@ export const McpListResult = Schema.Struct({
   annotations: Schema.Array(Annotation),
 });
 export const McpAnnotationResult = Schema.Struct({ annotation: Annotation });
+
+export const SentBatch = Schema.Struct({
+  ids: Schema.Array(CreateAnnotation.fields.id).check(Schema.isMaxLength(500)),
+});

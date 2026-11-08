@@ -23,6 +23,7 @@ test("send interpreter Layer contracts release capabilities on success, empty an
     "artifact",
     "spawn",
     "exit",
+    "sent",
   ] as const) {
     const output: string[] = [],
       errors: string[] = [],
@@ -38,6 +39,7 @@ test("send interpreter Layer contracts release capabilities on success, empty an
           : Effect.acquireRelease(
               Effect.succeed({
                 call: async () => ({ content: [] }),
+                sent: () => (outcome === "sent" ? fail() : Effect.void),
                 list:
                   outcome === "list"
                     ? fail()
@@ -111,9 +113,11 @@ test("send interpreter Layer contracts release capabilities on success, empty an
     expect(errors).toHaveLength(code);
     expect(released).toContain("signals");
     if (outcome !== "connect") expect(released).toContain("gateway");
-    if (["agent", "exit"].includes(outcome))
+    if (["agent", "exit", "sent"].includes(outcome))
       expect(released).toContain("agent");
-    expect(spawns).toBe(["agent", "spawn", "exit"].includes(outcome) ? 1 : 0);
+    expect(spawns).toBe(
+      ["agent", "spawn", "exit", "sent"].includes(outcome) ? 1 : 0,
+    );
     if (outcome === "empty") {
       expect(images).toBe(0);
       expect(output).toEqual(["No pending annotations."]);

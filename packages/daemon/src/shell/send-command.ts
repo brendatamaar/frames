@@ -91,6 +91,8 @@ export const runSendCommand = (origin: Origin, mode: Mode, token?: string) =>
                     command.prompt,
                   );
                   yield* dispatch({ tag: "AgentStarted" });
+                  if ((state as State).tag === "failed")
+                    return { tag: "AgentExited" as const, code: 1 };
                   return {
                     tag: "AgentExited" as const,
                     code: yield* process.exited,
@@ -104,6 +106,19 @@ export const runSendCommand = (origin: Origin, mode: Mode, token?: string) =>
                   ),
                 );
                 yield* dispatch(result);
+                break;
+              }
+              case "MarkSent": {
+                if (!connection)
+                  throw new Error("Delivery gateway not acquired");
+                const result = yield* connection
+                  .sent(command.annotations.map((item) => item.id))
+                  .pipe(Effect.result);
+                if (result._tag === "Failure")
+                  yield* dispatch({
+                    tag: "Failed",
+                    reason: result.failure.reason,
+                  });
                 break;
               }
               case "PrintPrompt":
