@@ -134,3 +134,53 @@ export const McpAnnotationResult = Schema.Struct({ annotation: Annotation });
 export const SentBatch = Schema.Struct({
   ids: Schema.Array(CreateAnnotation.fields.id).check(Schema.isMaxLength(500)),
 });
+
+const VariantId = Schema.String.check(Schema.isPattern(/^v_[a-f0-9]{16}$/));
+const VariantArg = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(4096),
+  Schema.isPattern(/^[^\0]*$/),
+);
+const VariantArgv = Schema.Array(VariantArg).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(64),
+);
+export const VariantRequest = Schema.Union([
+  Schema.Struct({
+    tag: Schema.Literal("variant/create"),
+    label: Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(80)),
+    dev: VariantArgv,
+    agent: VariantArgv,
+  }),
+  Schema.Struct({
+    tag: Schema.Literals(["variant/pick", "variant/discard"]),
+    id: VariantId,
+  }),
+]);
+const VariantBase = { id: VariantId, label: Schema.String };
+export const VariantView = Schema.Union([
+  Schema.Struct({ ...VariantBase, tag: Schema.Literal("starting") }),
+  Schema.Struct({
+    ...VariantBase,
+    tag: Schema.Literals(["running", "ready"]),
+    origin: Schema.String,
+  }),
+  Schema.Struct({
+    ...VariantBase,
+    tag: Schema.Literal("failed"),
+    reason: Schema.String,
+  }),
+]);
+export const VariantResponse = Schema.Union([
+  Schema.Struct({
+    tag: Schema.Literal("variants/snapshot"),
+    variants: Schema.Array(VariantView),
+  }),
+  Schema.Struct({
+    tag: Schema.Literal("variants/error"),
+    message: Schema.String,
+  }),
+]);
+export const decodeVariantResponse = Schema.decodeUnknownSync(VariantResponse, {
+  onExcessProperty: "error",
+});

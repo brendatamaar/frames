@@ -207,3 +207,37 @@ body {
   gap: 6px;
   margin-top: 10px;
 }
+
+.variants-panel {
+  padding: 8px 20px;
+  background: white;
+  border-bottom: 1px solid #cbd5e1;
+  max-height: 48vh;
+  overflow: auto;
+}
+.variants-panel form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.variants-panel label {
+  display: grid;
+  gap: 4px;
+}
+.variants-panel input {
+  min-width: 200px;
+}
+.variant-previews {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+}
+.variant-previews article {
+  flex: 0 0 390px;
+}
+.variant-previews iframe {
+  width: 390px;
+  height: 340px;
+  border: 1px solid #cbd5e1;
+}

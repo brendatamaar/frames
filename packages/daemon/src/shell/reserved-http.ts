@@ -32,7 +32,10 @@ export const reservedHttp = (options: ProxyOptions) =>
               )?.[1];
               if (shot && options.queue)
                 return options.queue.shot(request, shot);
-              if (path === "/__frames/queue" && options.queue)
+              if (
+                (path === "/__frames/queue" && options.queue) ||
+                (path === "/__frames/variants" && options.variants)
+              )
                 return request.headers.get("origin") ===
                   new URL(request.url).origin
                   ? new Response("WebSocket required", { status: 426 })

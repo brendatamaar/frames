@@ -11,13 +11,20 @@ import { CanvasAssetLive, CanvasAssetService } from "./shell/canvas-asset";
 import { CliInputError, parseCli } from "./shell/cli-boundary";
 import { CliRuntime, CliRuntimeLive } from "./shell/cli-runtime";
 import { deliveryArtifactDirectory } from "./shell/delivery-artifacts";
-import { InspectorAssetLive } from "./shell/inspector-asset";
+import { gitWorkspaceDirectory } from "./shell/git-workspace";
+import {
+  InspectorAssetLive,
+  InspectorAssetService,
+} from "./shell/inspector-asset";
 import { mcpHttpHandler } from "./shell/mcp-http";
 import { runMcpCommand, StdioMcpLive } from "./shell/mcp-stdio";
 import { AgentMetadataLive } from "./shell/mcp-tools";
 import { runProxyCommand } from "./shell/proxy-command";
 import { queueEndpoint } from "./shell/queue-socket";
 import { runSendCommand } from "./shell/send-command";
+import { variantManager } from "./shell/variant-manager";
+import { VariantPortLive } from "./shell/variant-port";
+import { VariantReadinessLive } from "./shell/variant-readiness";
 
 const program = Effect.gen(function* () {
   const command = yield* Effect.try({
@@ -42,6 +49,17 @@ const program = Effect.gen(function* () {
     const annotations = yield* annotationHandler;
     const queue = yield* queueEndpoint;
     const mcp = yield* mcpHttpHandler;
+    const inspector = yield* InspectorAssetService;
+    const variants = yield* variantManager({
+      inspectorScript: yield* inspector.load,
+      annotationHandler: annotations,
+      canvasAssets,
+      host: command.connection?.host,
+      token:
+        command.connection?.access.tag === "token"
+          ? command.connection.access.secret
+          : undefined,
+    });
     return yield* runProxyCommand(
       command.upstream,
       command.connection,
@@ -49,6 +67,7 @@ const program = Effect.gen(function* () {
       annotations,
       queue,
       mcp,
+      variants,
     );
   }
   const runtime = yield* CliRuntime;
@@ -91,6 +110,9 @@ const program = Effect.gen(function* () {
       CliRuntimeLive,
       AgentGatewayLive,
       AgentProcessLive,
+      gitWorkspaceDirectory(process.cwd()),
+      VariantPortLive,
+      VariantReadinessLive,
       AgentMetadataLive,
       StdioMcpLive,
       deliveryArtifactDirectory(process.cwd()),
@@ -99,7 +121,7 @@ const program = Effect.gen(function* () {
     ),
   ),
 );
-Effect.runPromise(program)
+Effect.runPromise(Effect.scoped(program))
   .then((code) => {
     process.exitCode = code;
   })

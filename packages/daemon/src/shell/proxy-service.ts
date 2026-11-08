@@ -4,6 +4,7 @@ import type { AnnotationHandler } from "./annotation-api";
 import type { CanvasAssets } from "./canvas-asset";
 import type { McpHttpHandler } from "./mcp-http";
 import type { QueueEndpoint } from "./queue-socket";
+import type { VariantEndpoint } from "./variant-manager";
 
 export class ProxyStartError extends Data.TaggedError("ProxyStartError")<{
   readonly reason: string;
@@ -20,6 +21,7 @@ export interface ProxyOptions {
   readonly canvasAssets?: CanvasAssets;
   readonly annotationHandler?: AnnotationHandler;
   readonly queue?: QueueEndpoint;
+  readonly variants?: VariantEndpoint;
   readonly mcpHandler?: McpHttpHandler;
 }
 export interface ProxyHandle {

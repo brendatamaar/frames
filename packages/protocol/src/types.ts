@@ -10,3 +10,7 @@ export type AnnotationComment =
 export type PendingAnnotation =
   typeof import("./schema").PendingAnnotation.Type;
 export type McpListInput = typeof import("./schema").McpListInput.Type;
+
+export type VariantRequest = typeof import("./schema").VariantRequest.Type;
+export type VariantResponse = typeof import("./schema").VariantResponse.Type;
+export type VariantView = typeof import("./schema").VariantView.Type;

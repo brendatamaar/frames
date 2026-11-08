@@ -139,3 +139,28 @@ directly. If handoff status cannot be confirmed, inspect history before retrying
 the agent command. Status files are individually atomic; a filesystem error
 during a batch may leave some records sent. HTTP MCP and stdio were verified with the official SDK
 under Bun; process-tree cleanup was verified on Linux.
+
+Agent variants run from the canvas's Agent variants panel. Start Frames at a clean
+Git project root with `.frames/` ignored. Queue a pending annotation, enter a
+candidate name, a dev-server command (for example `bun run dev -- --host 127.0.0.1
+--port {port}`), and your headless agent command. Commands support quoted argv;
+shell operators and environment expansion are not evaluated. PORT is also set
+in the dev-server environment. Each candidate receives the pending prompt and
+owns a worktree/branch, dev process, port and preview proxy. Existing root
+node_modules is shared by symlink; Frames does not install packages for variants.
+
+Compare up to four candidates side by side. A candidate becomes ready after its
+agent exits successfully; its preview reloads once to show the completed result.
+Pick requires an unchanged, clean original checkout and applies the selected
+patch, including new files, without committing. Review/commit those changes
+normally. Pick releases every candidate; Discard deletes just that candidate's
+worktree and stops its processes. Agent/dev-server crashes and graceful daemon
+shutdown also release owned resources. A pick conflict preserves the candidate
+for recovery. Worktree paths are under `.frames/variants/`; generated branches
+use `frames/v_…`. Forced OS termination/power loss cannot run Scope finalizers;
+inspect those owned paths before manual recovery. Linux lifecycle behavior is
+tested; other platforms are not yet verified. Variant agents are instructed to
+leave original annotation status unchanged while candidates are compared.
+
+Remote variant previews use additional authenticated daemon ports on the same
+host. Forward or allow those ports as well when using a remote bind or tunnel.

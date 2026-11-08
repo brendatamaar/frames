@@ -4,6 +4,7 @@ import type { Frame } from "../core/canvas";
 import { parseFrameId, parseRoute, parseWidth } from "./boundary";
 import { QueuePanel } from "./queue-panel";
 import { useCanvas } from "./store";
+import { VariantsPanel } from "./variants-panel";
 
 function LiveFrame({ frame }: { frame: Frame }) {
   const dispatch = useCanvas((store) => store.dispatch);
@@ -172,6 +173,7 @@ export function App() {
           {error}
         </p>
       )}
+      <VariantsPanel />
       <div className="flex flex-1 min-h-0">
         <div
           ref={workspace}

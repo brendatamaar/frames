@@ -19,7 +19,11 @@ import { type ReservedHandler, reservedHttp } from "./reserved-http";
 
 type SocketData =
   | Bridge
-  | { readonly tag: "queue"; connection?: QueueConnection };
+  | {
+      readonly tag: "queue";
+      readonly endpoint: "queue" | "variants";
+      connection?: QueueConnection;
+    };
 type Bridge = {
   readonly tag: "bridge";
   upstream: WebSocket;
@@ -83,15 +87,24 @@ function openProxy(options: ProxyOptions, reserved: ReservedHandler) {
       if (denied) return denied;
       const incoming = new URL(request.url);
       if (
-        options.queue &&
-        incoming.pathname === "/__frames/queue" &&
+        ((options.queue && incoming.pathname === "/__frames/queue") ||
+          (options.variants && incoming.pathname === "/__frames/variants")) &&
         request.headers.get("upgrade")?.toLowerCase() === "websocket"
       ) {
         if (request.headers.get("origin") !== incoming.origin)
           return new Response("Forbidden origin", { status: 403 });
         if (request.headers.get("upgrade")?.toLowerCase() !== "websocket")
           return new Response("WebSocket required", { status: 426 });
-        if (listener.upgrade(request, { data: { tag: "queue" } })) return;
+        if (
+          listener.upgrade(request, {
+            data: {
+              tag: "queue",
+              endpoint:
+                incoming.pathname === "/__frames/queue" ? "queue" : "variants",
+            },
+          })
+        )
+          return;
         return new Response("Invalid WebSocket upgrade", { status: 400 });
       }
       if (
@@ -100,6 +113,7 @@ function openProxy(options: ProxyOptions, reserved: ReservedHandler) {
           options.canvasAssets ||
           options.annotationHandler ||
           options.queue ||
+          options.variants ||
           options.mcpHandler)
       )
         return reserved(
@@ -306,8 +320,9 @@ function openProxy(options: ProxyOptions, reserved: ReservedHandler) {
     websocket: {
       open(socket) {
         if (socket.data.tag === "queue") {
-          if (!options.queue) throw new Error("Queue endpoint missing");
-          const connection = options.queue.connect((message) => {
+          const endpoint = options[socket.data.endpoint];
+          if (!endpoint) throw new Error("Socket endpoint missing");
+          const connection = endpoint.connect((message) => {
             if (
               socket.readyState === WebSocket.OPEN &&
               socket.send(message) === -1

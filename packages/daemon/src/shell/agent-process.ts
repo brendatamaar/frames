@@ -9,6 +9,10 @@ export class AgentProcess extends Context.Service<
     readonly start: (
       argv: readonly [string, ...string[]],
       prompt: Prompt,
+      options?: {
+        readonly cwd?: string;
+        readonly env?: Record<string, string>;
+      },
     ) => Effect.Effect<
       { readonly exited: Effect.Effect<number, AgentProcessError> },
       AgentProcessError,
@@ -22,13 +26,15 @@ const absent = (error: unknown) =>
   "code" in error &&
   error.code === "ESRCH";
 export const AgentProcessLive = Layer.succeed(AgentProcess, {
-  start: (argv, prompt) =>
+  start: (argv, prompt, options) =>
     Effect.gen(function* () {
       const child = yield* Effect.acquireRelease(
         Effect.try({
           try: () =>
             Bun.spawn([...argv], {
               stdin: "pipe",
+              cwd: options?.cwd,
+              env: { ...process.env, ...options?.env },
               stdout: "inherit",
               stderr: "inherit",
               detached: process.platform !== "win32",

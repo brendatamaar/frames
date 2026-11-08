@@ -9,6 +9,7 @@ import { InspectorAssetService } from "./inspector-asset";
 import type { McpHttpHandler } from "./mcp-http";
 import { ProxyService } from "./proxy-service";
 import type { QueueEndpoint } from "./queue-socket";
+import type { VariantEndpoint } from "./variant-manager";
 
 export const runProxyCommand = (
   upstream: Origin,
@@ -17,6 +18,7 @@ export const runProxyCommand = (
   annotationHandler?: AnnotationHandler,
   queue?: QueueEndpoint,
   mcpHandler?: McpHttpHandler,
+  variants?: VariantEndpoint,
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -58,6 +60,7 @@ export const runProxyCommand = (
                     annotationHandler,
                     queue,
                     mcpHandler,
+                    variants,
                     host: command.connection?.host,
                     port: command.connection?.port,
                     token:
