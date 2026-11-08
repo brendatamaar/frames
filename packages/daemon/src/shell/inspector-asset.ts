@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { Context, Data, Effect, Layer } from "effect";
 import type { InspectorScript } from "../core/proxy-command";
+import { embeddedAssets } from "./embedded-assets";
 
 export class InspectorAssetError extends Data.TaggedError(
   "InspectorAssetError",
@@ -41,4 +42,9 @@ export const inspectorAssetFile = (path: URL) =>
         }),
     }),
   });
-export const InspectorAssetLive = inspectorAssetFile(builtAsset);
+const embeddedInspector = embeddedAssets?.inspector;
+export const InspectorAssetLive = embeddedInspector
+  ? Layer.succeed(InspectorAssetService, {
+      load: Effect.sync(() => parseInspectorScript(embeddedInspector)),
+    })
+  : inspectorAssetFile(builtAsset);

@@ -164,3 +164,8 @@ leave original annotation status unchanged while candidates are compared.
 
 Remote variant previews use additional authenticated daemon ports on the same
 host. Forward or allow those ports as well when using a remote bind or tunnel.
+
+Build a standalone executable with `bun run compile`; verify it with
+`bun run smoke:binary`. Output is `.frames/dist/bin/frames` (`frames.exe` on
+Windows). See [compiled-binary checks](docs/compiled-binary.md) for embedded
+assets, native capture and platform/signing limits.

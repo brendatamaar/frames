@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Context, Data, Effect, Layer } from "effect";
+import { embeddedAssets } from "./embedded-assets";
 export interface CanvasAsset {
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly contentType: string;
@@ -71,4 +72,20 @@ const directory = new URL(
     : "../../../canvas/dist/",
   import.meta.url,
 );
-export const CanvasAssetLive = canvasAssetDirectory(directory);
+const embeddedCanvas = embeddedAssets?.canvas;
+export const CanvasAssetLive = embeddedCanvas
+  ? Layer.succeed(CanvasAssetService, {
+      load: Effect.sync(
+        () =>
+          new Map(
+            embeddedCanvas.map(([path, encoded, contentType]) => [
+              path,
+              {
+                bytes: new Uint8Array(Buffer.from(encoded, "base64")),
+                contentType,
+              },
+            ]),
+          ),
+      ),
+    })
+  : canvasAssetDirectory(directory);

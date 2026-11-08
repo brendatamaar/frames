@@ -27,3 +27,24 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: node scripts/node-smoke.mjs
+
+  binary:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run compile
+      - if: runner.os == 'macOS'
+        run: |
+          codesign --force --sign - --entitlements scripts/macos-entitlements.plist .frames/dist/bin/frames
+          codesign --verify --strict --verbose=2 .frames/dist/bin/frames
+      - run: bun run smoke:binary
