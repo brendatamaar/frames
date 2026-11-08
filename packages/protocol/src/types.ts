@@ -9,3 +9,4 @@ export type AnnotationComment =
   typeof import("./schema").AnnotationComment.Type;
 export type PendingAnnotation =
   typeof import("./schema").PendingAnnotation.Type;
+export type McpListInput = typeof import("./schema").McpListInput.Type;

@@ -15,12 +15,14 @@ import {
 } from "@frames/protocol/schema";
 import type { Annotation, CreateAnnotationInput } from "@frames/protocol/types";
 import { Context, Data, Effect, Layer, Schema, Semaphore } from "effect";
+import { step as agentStep } from "../core/agent";
 import { annotationForDraft, step } from "../core/annotation-policy";
 import {
   pending,
   type State as QueueState,
   step as queueStep,
 } from "../core/queue";
+import { AgentStore } from "./agent-store";
 import { annotationId } from "./annotation-boundary";
 import { QueueStore } from "./queue-store";
 export class StoreError extends Data.TaggedError("StoreError")<{
@@ -220,6 +222,79 @@ export function annotationStoreDirectory(project: string) {
         }),
       ),
   });
+  const agents = Layer.succeed(AgentStore, {
+    execute: (input) =>
+      mutex
+        .withPermit(
+          Effect.tryPromise({
+            try: async () => {
+              const state =
+                input.tag === "List"
+                  ? await loadQueue()
+                  : {
+                      tag: "ready" as const,
+                      annotations: await (async () => {
+                        const item = await get(input.id);
+                        return item ? [{ ...item, id: input.id }] : [];
+                      })(),
+                      order: [],
+                    };
+              const command = agentStep(state, input)[1][0];
+              switch (command.tag) {
+                case "Reject":
+                  throw new StoreError({
+                    reason: command.reason,
+                    conflict: true,
+                  });
+                case "ReturnMany":
+                  return {
+                    tag: "many" as const,
+                    annotations: command.annotations,
+                  };
+                case "ReturnAnnotation":
+                  return {
+                    tag: "annotation" as const,
+                    annotation: command.annotation,
+                  };
+                case "ReturnContext":
+                  return {
+                    tag: "context" as const,
+                    annotation: command.annotation,
+                    png: new Uint8Array(
+                      await readFile(
+                        join(
+                          shots,
+                          `${annotationId(command.annotation.id)}.png`,
+                        ),
+                      ),
+                    ),
+                  };
+                case "WriteAnnotation":
+                  await atomicFile(
+                    join(
+                      directory,
+                      `${annotationId(command.annotation.id)}.json`,
+                    ),
+                    `${JSON.stringify(command.annotation, null, 2)}\n`,
+                  );
+                  notify();
+                  return {
+                    tag: "annotation" as const,
+                    annotation: command.annotation,
+                  };
+              }
+            },
+            catch: (error) =>
+              error instanceof StoreError
+                ? error
+                : new StoreError({
+                    reason:
+                      "Could not access annotation context; check project permissions",
+                  }),
+          }),
+        )
+        .pipe(Effect.uninterruptible),
+  });
   const annotations = Layer.succeed(AnnotationStore, {
     get: (id) =>
       mutex.withPermit(
@@ -298,5 +373,5 @@ export function annotationStoreDirectory(project: string) {
         )
         .pipe(Effect.uninterruptible),
   });
-  return Layer.mergeAll(annotations, queue);
+  return Layer.mergeAll(annotations, queue, agents);
 }

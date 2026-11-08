@@ -53,3 +53,8 @@ separately bundled lazy asset, and playwright-core 1.64.1 (Apache-2.0) in the
 daemon for scoped native fallback capture. Installed metadata verified both
 licenses; both exact versions were already in the lockfile. No browser download
 occurs at runtime; FRAMES_BROWSER points to an installed Chromium executable.
+
+M2 FR-7 adds @modelcontextprotocol/sdk 1.32.2 (MIT) to the daemon. The installed
+92-package runtime dependency graph was inspected before use: 82 MIT, 7 ISC,
+2 BSD-3-Clause and 1 BSD-2-Clause packages, with no unresolved license fields.
+The SDK stays at shell transport boundaries; Effect Schema defines tool inputs.

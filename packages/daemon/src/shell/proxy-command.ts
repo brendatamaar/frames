@@ -6,6 +6,7 @@ import type { AnnotationHandler } from "./annotation-api";
 import type { CanvasAssets } from "./canvas-asset";
 import { CliRuntime } from "./cli-runtime";
 import { InspectorAssetService } from "./inspector-asset";
+import type { McpHttpHandler } from "./mcp-http";
 import { ProxyService } from "./proxy-service";
 import type { QueueEndpoint } from "./queue-socket";
 
@@ -15,6 +16,7 @@ export const runProxyCommand = (
   canvasAssets?: CanvasAssets,
   annotationHandler?: AnnotationHandler,
   queue?: QueueEndpoint,
+  mcpHandler?: McpHttpHandler,
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -55,6 +57,7 @@ export const runProxyCommand = (
                     canvasAssets,
                     annotationHandler,
                     queue,
+                    mcpHandler,
                     host: command.connection?.host,
                     port: command.connection?.port,
                     token:

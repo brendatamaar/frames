@@ -5,7 +5,7 @@ Self-hosted context for coding agents. The code is the source of truth.
 M2 in progress: authenticated connections, the live canvas, inspector and
 Vue/React/Svelte source stamps are available. The M1 fixture accuracy gate passes; see
 [spike results](spike/results.md) for measurements, choices and limitations.
-Annotations and agent delivery remain M2 work.
+Annotations, a live pending queue and MCP/CLI agent delivery are available.
 See [PLAN.md](PLAN.md) for scope and [AGENTS.md](AGENTS.md) for contributor rules.
 
 Requires Bun 1.3.14+ and Node 22+ (compatibility check).
@@ -91,8 +91,7 @@ points to an installed Chromium executable. It verifies the target against the
 captured context and refuses mismatched state. Stateful form/media targets and
 application Authorization headers require working in-page capture. Capture/save
 errors preserve the comment: Retry save uses the same ID/payload, while Cancel
-remaining keeps already saved targets and lets you start again. Queue management
-and delivery are separate M2 tasks.
+remaining keeps already saved targets and lets you start again.
 
 The canvas sidebar lists pending annotations and updates when a frame saves one.
 Edit a comment and choose Save comment, use ↑/↓ to reorder, or Delete annotation
@@ -100,3 +99,36 @@ to remove its record and image. Ordering persists in `.frames/queue.json`;
 new pending records append to the queue. Sent/applied/resolved annotations are
 protected from pending-queue edits and deletion. Disconnected canvases reconnect
 and refresh their queue automatically.
+
+Agent clients connect to the running daemon at `/__frames/mcp` (Streamable HTTP,
+JSON responses). It exposes exactly `list_annotations`, `get_annotation`,
+`mark_applied` and `reply`. List defaults to pending queue order; pass a status
+or `all` to inspect other records. Get returns full JSON plus the cropped PNG.
+Apply is idempotent and never downgrades resolved records. Reply appends a new
+reply on each call: after an unknown network outcome, inspect the record before
+retrying. All tool arguments reject unknown fields.
+
+For a local stdio MCP client, configure this command, replacing the absolute
+repository path and the printed daemon origin:
+
+    bun /absolute/path/to/frames/packages/daemon/src/cli.ts mcp http://127.0.0.1:4310
+
+Set `FRAMES_TOKEN` in the client's environment when the daemon uses a token.
+The bridge connects to the existing daemon; it never opens a second annotation
+writer. Tokenless local requests accept only loopback Host names, including
+localhost, to prevent DNS rebinding. Native MCP clients need no Origin header;
+browser requests must use the daemon origin.
+
+Preview a pending batch as a prompt with durable local screenshot paths, or pipe
+it to an explicitly chosen headless command in the current project directory:
+
+    bun /absolute/path/to/frames/packages/daemon/src/cli.ts send http://127.0.0.1:4310
+    bun /absolute/path/to/frames/packages/daemon/src/cli.ts send http://127.0.0.1:4310 -- your-agent its-headless-arguments
+
+Frames passes the prompt on stdin and inherits the agent's output. A failed
+command produces a nonzero Frames exit code. Ctrl+C releases the connection and
+terminates the child process tree. Images remain in `.frames/delivery/` so prompt
+paths stay usable. The command never selects or retries an agent implicitly.
+Preview and delivery currently leave status unchanged; the full sent/resolved
+loop is the next M2 task. HTTP MCP and stdio were verified with the official SDK
+under Bun; process-tree cleanup was verified on Linux.

@@ -16,6 +16,7 @@ test("unauthorizedNeverForwards and originIsChecked across all policy combinatio
           access,
           credentialMatches: matches,
           originAllowed: allowed,
+          hostAllowed: true,
         } as const;
         const state = { tag: "ready" } as const;
         const expected =
@@ -89,8 +90,9 @@ test("generated authorization sequences preserve unauthorizedNeverForwards with 
     for (let i = 0; i < inputs.length; i++) {
       const input = inputs[i];
       if (
-        input.access === "token" &&
-        (!input.credentialMatches || !input.originAllowed)
+        !input.hostAllowed ||
+        (input.access === "token" &&
+          (!input.credentialMatches || !input.originAllowed))
       )
         expect(commands[i].tag).toBe("RejectUnauthorized");
       else expect(commands[i].tag).toBe("Forward");
@@ -105,6 +107,7 @@ test("generated authorization sequences preserve unauthorizedNeverForwards with 
         access: seed & 1 ? "local" : "token",
         credentialMatches: !!(seed & 2),
         originAllowed: !!(seed & 4),
+        hostAllowed: !!(seed & 8),
       };
     });
     try {

@@ -104,3 +104,19 @@ export const QueueOrder = Schema.Struct({
 export const decodeQueueResponse = Schema.decodeUnknownSync(QueueResponse, {
   onExcessProperty: "error",
 });
+
+export const McpListInput = Schema.Struct({
+  status: Schema.optional(
+    Schema.Literals(["pending", "sent", "applied", "resolved", "all"]),
+  ),
+});
+export const McpGetInput = Schema.Struct({ id: CreateAnnotation.fields.id });
+export const McpApplyInput = Schema.Struct({ id: CreateAnnotation.fields.id });
+export const McpReplyInput = Schema.Struct({
+  id: CreateAnnotation.fields.id,
+  comment: AnnotationComment,
+});
+export const McpListResult = Schema.Struct({
+  annotations: Schema.Array(Annotation),
+});
+export const McpAnnotationResult = Schema.Struct({ annotation: Annotation });

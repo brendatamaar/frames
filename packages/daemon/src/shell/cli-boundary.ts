@@ -1,5 +1,6 @@
 import { Data } from "effect";
 import type { ConnectionConfig } from "../core/connection-policy";
+import type { Mode } from "../core/delivery";
 import type { Origin } from "../core/proxy-policy";
 import { parseConnectionConfig } from "./connection-boundary";
 import { parseOrigin } from "./proxy-boundary";
@@ -13,6 +14,13 @@ export class CliInputError extends Data.TaggedError("CliInputError")<{
 }
 export type CliCommand =
   | { readonly tag: "version" }
+  | { readonly tag: "mcp"; readonly daemon: Origin; readonly token?: string }
+  | {
+      readonly tag: "send";
+      readonly daemon: Origin;
+      readonly token?: string;
+      readonly mode: Mode;
+    }
   | {
       readonly tag: "proxy";
       readonly upstream: Origin;
@@ -24,6 +32,42 @@ export function parseCli(
   token?: string,
 ): CliCommand {
   if (args.length === 1 && args[0] === "version") return { tag: "version" };
+  if (args[0] === "mcp" || args[0] === "send") {
+    try {
+      const daemon = parseOrigin(args[1]);
+      const access = parseConnectionConfig(undefined, undefined, token).access;
+      const credential = access.tag === "token" ? access.secret : undefined;
+      if (args[0] === "mcp" && args.length === 2)
+        return { tag: "mcp", daemon, token: credential };
+      if (args[0] === "send") {
+        if (args.length === 2)
+          return {
+            tag: "send",
+            daemon,
+            token: credential,
+            mode: { tag: "preview" },
+          };
+        const [program, ...rest] = args.slice(3);
+        if (
+          args[2] === "--" &&
+          program &&
+          !args.slice(3).some((value) => value.includes("\0"))
+        )
+          return {
+            tag: "send",
+            daemon,
+            token: credential,
+            mode: { tag: "agent", argv: [program, ...rest] },
+          };
+      }
+    } catch {
+      /* Report a fixed usage message without reflecting credentials. */
+    }
+    throw new CliInputError({
+      reason:
+        "Usage: frames mcp <daemon-origin> | frames send <daemon-origin> [-- command args...] (FRAMES_TOKEN via environment)",
+    });
+  }
   if (args.length >= 2 && args[0] === "proxy") {
     if (mode === "production")
       throw new CliInputError({
@@ -65,6 +109,6 @@ export function parseCli(
   }
   throw new CliInputError({
     reason:
-      "Usage: frames version | frames proxy <url> [--host <IP>] [--port <port>]",
+      "Usage: frames version | frames proxy <url> [--host <IP>] [--port <port>] | frames mcp <daemon-origin> | frames send <daemon-origin> [-- command args...]",
   });
 }

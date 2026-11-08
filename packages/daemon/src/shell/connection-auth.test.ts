@@ -198,3 +198,22 @@ test("real authenticated HTTP and WS reject before forwarding, preserve app auth
     upstream.stop(true);
   }
 });
+
+test("loopback mode rejects rebinding hosts even with an unconfigured credential", async () => {
+  const local = parseConnectionConfig();
+  for (const host of ["localhost", "127.0.0.1", "127.2.3.4", "[::1]"])
+    expect(
+      await authorizeRequest(new Request(`http://${host}/`), local),
+    ).toBeUndefined();
+  for (const host of ["attacker.test", "127.0.0.1.attacker.test"])
+    expect(
+      (
+        await authorizeRequest(
+          new Request(`http://${host}/`, {
+            headers: { "x-frames-token": "unconfigured" },
+          }),
+          local,
+        )
+      )?.status,
+    ).toBe(403);
+});

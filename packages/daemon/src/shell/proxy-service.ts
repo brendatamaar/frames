@@ -2,6 +2,7 @@ import { Context, Data, type Effect, type Scope } from "effect";
 import type { Origin } from "../core/proxy-policy";
 import type { AnnotationHandler } from "./annotation-api";
 import type { CanvasAssets } from "./canvas-asset";
+import type { McpHttpHandler } from "./mcp-http";
 import type { QueueEndpoint } from "./queue-socket";
 
 export class ProxyStartError extends Data.TaggedError("ProxyStartError")<{
@@ -19,6 +20,7 @@ export interface ProxyOptions {
   readonly canvasAssets?: CanvasAssets;
   readonly annotationHandler?: AnnotationHandler;
   readonly queue?: QueueEndpoint;
+  readonly mcpHandler?: McpHttpHandler;
 }
 export interface ProxyHandle {
   readonly origin: Origin;

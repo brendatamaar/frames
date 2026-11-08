@@ -15,6 +15,7 @@ export type Input = {
   readonly access: Access["tag"];
   readonly credentialMatches: boolean;
   readonly originAllowed: boolean;
+  readonly hostAllowed: boolean;
 };
 export type Command =
   | { readonly tag: "Forward" }
@@ -28,8 +29,9 @@ export function step(
     [
       {
         tag:
-          input.access === "local" ||
-          (input.credentialMatches && input.originAllowed)
+          input.hostAllowed &&
+          (input.access === "local" ||
+            (input.credentialMatches && input.originAllowed))
             ? "Forward"
             : "RejectUnauthorized",
       },

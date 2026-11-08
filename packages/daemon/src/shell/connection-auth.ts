@@ -3,6 +3,7 @@ import { step } from "../core/connection-policy";
 import {
   authCookie,
   credentialMatches,
+  isLoopbackHost,
   readCredential,
 } from "./connection-boundary";
 
@@ -18,8 +19,25 @@ export async function authorizeRequest(
   request: Request,
   config: ConnectionConfig,
 ): Promise<Response | undefined> {
-  if (config.access.tag === "local") return;
   const url = new URL(request.url);
+  if (config.access.tag === "local") {
+    const allowed = step(
+      { tag: "ready" },
+      {
+        tag: "Request",
+        access: "local",
+        hostAllowed: isLoopbackHost(url.hostname),
+        credentialMatches: false,
+        originAllowed: true,
+      },
+    )[1][0];
+    return allowed.tag === "Forward"
+      ? undefined
+      : new Response("Forbidden host", {
+          status: 403,
+          headers: privateHeaders,
+        });
+  }
   const origin = request.headers.get("origin");
   if (url.pathname === "/__frames/auth") {
     if (request.method === "GET" || request.method === "HEAD")
@@ -105,6 +123,7 @@ export async function authorizeRequest(
         config.access.secret,
       ),
       originAllowed: origin === null || origin === url.origin,
+      hostAllowed: true,
     },
   )[1][0];
   if (command.tag === "RejectUnauthorized")

@@ -7,6 +7,15 @@ import type {
   Token,
 } from "../core/connection-policy";
 
+export function isLoopbackHost(host: string): boolean {
+  const value =
+    host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+  return (
+    value === "localhost" ||
+    value === "::1" ||
+    (isIP(value) === 4 && value.startsWith("127."))
+  );
+}
 export const authCookie = "frames_access";
 export function parseConnectionConfig(
   host: unknown = "127.0.0.1",

@@ -15,6 +15,7 @@ import {
   ProxyUpstreamError,
 } from "./proxy-service";
 import type { QueueConnection } from "./queue-socket";
+import { type ReservedHandler, reservedHttp } from "./reserved-http";
 
 type SocketData =
   | Bridge
@@ -49,7 +50,7 @@ function toHeaders(pairs: readonly Header[]) {
   return headers;
 }
 
-function openProxy(options: ProxyOptions) {
+function openProxy(options: ProxyOptions, reserved: ReservedHandler) {
   const upstream = parseOrigin(options.upstream);
   const connection = parseConnectionConfig(
     options.host,
@@ -81,7 +82,11 @@ function openProxy(options: ProxyOptions) {
       const denied = await authorizeRequest(request, connection);
       if (denied) return denied;
       const incoming = new URL(request.url);
-      if (options.queue && incoming.pathname === "/__frames/queue") {
+      if (
+        options.queue &&
+        incoming.pathname === "/__frames/queue" &&
+        request.headers.get("upgrade")?.toLowerCase() === "websocket"
+      ) {
         if (request.headers.get("origin") !== incoming.origin)
           return new Response("Forbidden origin", { status: 403 });
         if (request.headers.get("upgrade")?.toLowerCase() !== "websocket")
@@ -89,74 +94,20 @@ function openProxy(options: ProxyOptions) {
         if (listener.upgrade(request, { data: { tag: "queue" } })) return;
         return new Response("Invalid WebSocket upgrade", { status: 400 });
       }
-      const shotId = incoming.pathname.match(
-        /^\/__frames\/shots\/(ann_[a-f0-9]{32})\.png$/,
-      )?.[1];
-      if (options.queue && shotId)
-        return options.queue.shot(
-          new Request(request, {
-            signal: AbortSignal.any([request.signal, abort.signal]),
-          }),
-          shotId,
-        );
-
       if (
-        incoming.pathname === "/__frames/annotations" &&
-        options.annotationHandler
+        incoming.pathname.startsWith("/__frames/") &&
+        (options.inspectorScript !== undefined ||
+          options.canvasAssets ||
+          options.annotationHandler ||
+          options.queue ||
+          options.mcpHandler)
       )
-        return options.annotationHandler(
+        return reserved(
           new Request(request, {
             signal: AbortSignal.any([request.signal, abort.signal]),
           }),
           `http://${urlHost}:${listener.port}`,
         );
-
-      if (options.canvasAssets && incoming.pathname === "/__frames/canvas")
-        return new Response(null, {
-          status: 308,
-          headers: { location: "/__frames/canvas/" },
-        });
-      const canvasAsset = options.canvasAssets?.get(incoming.pathname);
-      if (canvasAsset) {
-        if (request.method !== "GET" && request.method !== "HEAD")
-          return new Response("Method not allowed", {
-            status: 405,
-            headers: { allow: "GET, HEAD" },
-          });
-        return new Response(
-          request.method === "HEAD" ? null : canvasAsset.bytes,
-          {
-            headers: {
-              "content-type": canvasAsset.contentType,
-              "cache-control": "no-store",
-              "x-content-type-options": "nosniff",
-            },
-          },
-        );
-      }
-
-      if (
-        options.inspectorScript !== undefined &&
-        incoming.pathname.startsWith("/__frames/")
-      ) {
-        if (incoming.pathname !== "/__frames/inspector.js")
-          return new Response("Not found", { status: 404 });
-        if (request.method !== "GET" && request.method !== "HEAD")
-          return new Response("Method not allowed", {
-            status: 405,
-            headers: { allow: "GET, HEAD" },
-          });
-        return new Response(
-          request.method === "HEAD" ? null : options.inspectorScript,
-          {
-            headers: {
-              "content-type": "text/javascript; charset=utf-8",
-              "cache-control": "no-store",
-              "x-content-type-options": "nosniff",
-            },
-          },
-        );
-      }
       const target = new URL(upstream);
       target.pathname = incoming.pathname;
       target.search = incoming.search;
@@ -428,15 +379,18 @@ function openProxy(options: ProxyOptions) {
 
 export const BunProxyLive = Layer.succeed(ProxyService, {
   start: (options) =>
-    Effect.acquireRelease(
-      Effect.try({
-        try: () => openProxy(options),
-        catch: () =>
-          new ProxyStartError({
-            reason:
-              "Could not start proxy: check upstream origin and local port",
-          }),
-      }),
-      (handle) => Effect.promise(handle.close),
-    ),
+    Effect.gen(function* () {
+      const application = yield* reservedHttp(options);
+      return yield* Effect.acquireRelease(
+        Effect.try({
+          try: () => openProxy(options, application.handle),
+          catch: () =>
+            new ProxyStartError({
+              reason:
+                "Could not start proxy: check upstream origin and local port",
+            }),
+        }),
+        (handle) => Effect.promise(handle.close),
+      );
+    }),
 });
