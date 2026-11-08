@@ -2,10 +2,10 @@
 
 Self-hosted context for coding agents. The code is the source of truth.
 
-M1 prototype: the development proxy, inspector, Vue/React source stamps and
-inspector source lookup are available. The fixture accuracy gate passes; see
+M2 in progress: authenticated connections, the live canvas, inspector and
+Vue/React source stamps are available. The M1 fixture accuracy gate passes; see
 [spike results](spike/results.md) for measurements, choices and limitations.
-Canvas, annotations and agent delivery remain M2 work.
+Annotations and agent delivery remain M2 work.
 See [PLAN.md](PLAN.md) for scope and [AGENTS.md](AGENTS.md) for contributor rules.
 
 Requires Bun 1.3.14+ and Node 22+ (compatibility check).
@@ -71,3 +71,10 @@ the daemon proxy. Drag frame headers to move frames, use Arrange to line them
 up, drag the background to pan, and use the wheel or zoom controls to zoom.
 Remove a frame with its header's × button. App interaction remains available
 inside each frame. Layouts currently live in browser memory; saved layouts are M3.
+
+Each canvas frame has its own Inspect toggle. Hover to see the target outline;
+click to select one element, and Shift-click to add or remove elements from the
+selection. The readout shows selectors, HTML, styles, geometry and source when
+available. While inspecting, app clicks are blocked in that frame; disabling
+Inspect clears its selection and restores app clicks. Other frames keep their
+own selection and inspection mode. The inspector uses an isolated Shadow DOM.

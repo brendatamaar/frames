@@ -170,3 +170,72 @@ test("canvas adds route presets, preserves live app clicks, moves, pans, zooms a
     ).status(),
   ).toBe(404);
 });
+
+test("canvas inspectors isolate hover, multiselection, readouts and click blocking per frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1920, height: 1100 });
+  await page.goto(`${origin}/__frames/canvas/`);
+  for (const route of ["/first", "/second"]) {
+    await page.getByLabel("Route", { exact: true }).fill(route);
+    await page.getByLabel("Viewport width").selectOption("768");
+    await page.getByRole("button", { name: "Add frame", exact: true }).click();
+  }
+  const first = page.frameLocator('iframe[title="/first at 768 px"]');
+  const second = page.frameLocator('iframe[title="/second at 768 px"]');
+  const inspector = first.locator("frames-inspector");
+  const other = second.locator("frames-inspector");
+  const toggle = inspector.getByRole("button", {
+    name: "Inspect",
+    exact: true,
+  });
+  const appButton = first.getByRole("button", { name: "ready", exact: true });
+  const before = await appButton.evaluate((element) => ({
+    background: getComputedStyle(element).backgroundColor,
+    padding: getComputedStyle(element).padding,
+  }));
+  await toggle.click();
+  await appButton.hover();
+  await expect(inspector.locator('[data-kind="hover"]')).toHaveCount(1);
+  const highlight = await inspector
+    .locator('[data-kind="hover"]')
+    .boundingBox();
+  const target = await appButton.boundingBox();
+  expect(highlight?.width).toBeCloseTo(target?.width ?? 0, 1);
+  await appButton.click();
+  await expect(inspector.getByRole("status")).toContainText("1 selected");
+  await expect(appButton).toHaveText("ready");
+  const snapshot = JSON.parse(
+    (await inspector.locator("li pre").textContent()) ?? "null",
+  );
+  expect(snapshot.tag).toBe("button");
+  expect(snapshot.html).toContain("ready");
+  expect(snapshot.source).toBe("Source unavailable");
+  expect(snapshot.selector).toBeTruthy();
+  expect(snapshot.styles).toHaveProperty("padding");
+  expect(snapshot.box.w).toBeGreaterThan(0);
+  await first
+    .getByRole("heading", { name: "Framed app" })
+    .click({ modifiers: ["Shift"] });
+  await expect(inspector.getByRole("status")).toContainText("2 selected");
+  await appButton.click({ modifiers: ["Shift"] });
+  await expect(inspector.getByRole("status")).toContainText("1 selected");
+  await expect(inspector.locator("li pre")).toContainText('"tag": "h1"');
+  await expect(other.getByRole("status")).toHaveText("Inspect mode off");
+  await other.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect(other.getByRole("status")).toContainText("0 selected");
+  await expect(inspector.getByRole("status")).toContainText("1 selected");
+  await toggle.click();
+  await expect(inspector.locator(".box")).toHaveCount(0);
+  expect(
+    await appButton.evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      padding: getComputedStyle(element).padding,
+    })),
+  ).toEqual(before);
+  await appButton.click();
+  await expect(
+    first.getByRole("button", { name: "clicked", exact: true }),
+  ).toBeVisible();
+  await expect(other.getByRole("status")).toContainText("0 selected");
+});
