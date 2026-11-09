@@ -164,7 +164,7 @@ Goal: prove the proxy on Bun and element-to-source before any canvas work.
 - [x] **Compiled binary early check.** `bun build --compile` produces a working binary that serves the embedded canvas and inspector. Smoke test it in CI. Check macOS code signing before M4.
 - [x] Offscreen frames pause and show a static snapshot; at least six live frames stay responsive.
 - [x] Setup under five minutes on an existing Vite project.
-- [ ] Docs: quickstart, MCP setup for Claude Code and Codex.
+- [x] Docs: quickstart, MCP setup for Claude Code and Codex.
 
 **Gate:** daily personal use for two weeks.
 
@@ -269,3 +269,6 @@ Append one line per meaningful change: date, agent or person, task ID, outcome.
 - 2026-11-09, Codex, M2-performance: Added pure fenced frame lifecycle, workspace intersection observation and lazy viewport snapshots; offscreen iframes unload after capture and reload on return, while failed captures stay live with an explicit status. make check passed (123 tests/all builds/5,437-byte inspector), four canvas/performance browser tests and core purity scan passed; stale-capture mutation was caught. Six visible fixture frames responded in 69–97 ms per click; PNG pixels, stopped network pulses, resume and forced capture failure verified, with raw measurements in spike/m2-frame-performance.json. No dependencies added. Reload resets transient app state; un-capturable frames and variant previews remain live.
 
 - 2026-11-09, Codex, M2-setup: Added a reproducible existing-React/Vite setup smoke and local setup steps, including fresh Frames build/compile, plugin/ignore configuration, app/daemon startup, canvas/inspector and source-stamp checks. Measured 8.24 seconds against the 300-second budget; installed dependencies were prerequisites and network/manual typing were excluded, as recorded in spike/m2-setup-results.json. Added Ubuntu CI execution; make check passed (123 tests/all builds/5,437-byte inspector). No dependencies or product API changes; this fixture check does not replace the personal-use or M3 gates.
+
+- 2026-11-09, Codex, M2-docs: Reworked README into an end-to-end source-checkout quickstart and documented Claude Code/Codex stdio/HTTP MCP, token forwarding, headless stdin delivery, status review and operational limits. Checked installed Codex 0.167.0/Claude Code 2.1.318 help and official documentation using the OpenAI Docs skill; no agent settings changed or paid agent runs made. make check passed (123 tests/all builds/5,437-byte inspector), all 27 browser tests, Node compatibility, standalone/native-capture smoke, 16-core purity scan and local documentation links passed. No dependencies added.
+- 2026-11-09, Codex, M2-gate: All M2 implementation checkboxes are complete; STOPPED at the gate. Daily personal use for two weeks is NOT MET: no qualifying daily-use records exist. Added docs/daily-use.md with an empty evidence log; automated fixture runs are not personal-use evidence. M3 remains untouched. macOS signing/runtime CI and Windows runtime have not been verified from this Linux workspace.
