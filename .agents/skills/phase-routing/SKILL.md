@@ -1,5 +1,4 @@
 ---
-
 name: phase-routing
 description: Aturan memilih provider dan model, mendelegasikan subtugas (review silang, fase paralel di worktree, eksplorasi) lewat delegate_task T3 Code, dan fallback ke provider lain saat subagen kena usage limit. Dipakai oleh phase-start dan phase-resume, atau saat user minta delegate/review silang.
 ---

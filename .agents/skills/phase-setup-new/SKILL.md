@@ -1,5 +1,4 @@
 ---
-
 name: phase-setup-new
 description: Siapkan project BARU (docs/PRD.md dan docs/PLAN.md sudah ada, belum ada implementasi) untuk workflow per fase - review kritis PRD/PLAN, gate, lalu bangun struktur fase, DECISIONS.md, AGENTS.md dan CLAUDE.md. Pakai saat user minta setup/persiapan project baru dari PRD dan PLAN. Tidak menulis kode aplikasi.
 ---
