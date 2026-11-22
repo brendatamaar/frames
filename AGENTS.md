@@ -121,3 +121,16 @@ This repository adopts the service profile configured in `.functional-effect.jso
 Follow `.claude/rules/functional-effect.md` for the configured functional-core paths, including in Codex. Keep decisions pure as `(state, input) => (state, commands)`; put boundary parsing, Effect services, interpreters and wiring in the shell. New package domain logic belongs under `src/core/`, with effectful adapters under `src/shell/`. Existing entry points remain in place.
 
 Use the Model Functional Effect design skill before new stateful features and the extract skill when separating decisions from existing IO. Continue to follow PLAN.md milestone gates. Run the plugin purity scan after changing core files and `bun run check` before declaring work done. The plugin automatic `bun test` verification requires separate user approval through `/functional-effect:verify approve`; configuration alone does not enable it.
+
+<!-- repo-playbook:start (dikelola oleh repo-playbook/install.sh; jangan edit manual) -->
+## Workflow per fase
+
+- Sumber kebenaran: `docs/PLAN.md` (status fase), detail fase di PLAN.md atau `docs/phases/`, keputusan di `docs/DECISIONS.md`. Format: `.agents/playbook/formats.md`.
+- Skill tersedia: phase-setup-new, phase-setup-existing, phase-start, phase-resume, phase-status, phase-routing. Jika skill tidak termuat otomatis, baca `.agents/skills/<nama>/SKILL.md` lalu ikuti isinya.
+- Sebelum kerja: baca PLAN.md + detail fase yang ditugaskan. Kerjakan HANYA scope fase; hal di luar scope dicatat di Handoff notes.
+- Selesai = DoD fase lulus, dijalankan sendiri. DoD gagal 3x berturut-turut: berhenti dan laporkan.
+- Commit kecil. Update Handoff notes di tengah & akhir fase, dan status di PLAN.md.
+- Keputusan teknis baru: tambah 1 entri di DECISIONS.md.
+- Delegasi ke provider lain dan fallback saat limit: ikuti skill phase-routing (`.agents/playbook/routing.md`).
+- Laporan ringkas; jangan dump file atau log panjang.
+<!-- repo-playbook:end -->
