@@ -1,4 +1,4 @@
-# M2 FR-5 Annotate — Model Functional Effect design
+# M2 FR-5 Annotate design
 
 Profile: service
 

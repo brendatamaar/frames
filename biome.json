@@ -49,12 +49,6 @@
           }
         }
       }
-    },
-    {
-      "includes": [".claude/rules/functional-effect.md"],
-      "formatter": {
-        "enabled": false
-      }
     }
   ]
 }

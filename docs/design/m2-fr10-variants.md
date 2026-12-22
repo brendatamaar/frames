@@ -1,4 +1,4 @@
-# M2 FR-10 Variants — Model Functional Effect design
+# M2 FR-10 Variants design
 
 Profile: service
 

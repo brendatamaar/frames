@@ -1,4 +1,4 @@
-# M2 FR-6 Queue — Model Functional Effect design
+# M2 FR-6 Queue design
 
 Profile: service
 

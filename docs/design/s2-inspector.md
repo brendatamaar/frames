@@ -1,4 +1,4 @@
-# S2 inspector — Model Functional Effect design
+# S2 inspector design
 
 Profile: service
 

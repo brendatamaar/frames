@@ -115,14 +115,7 @@ Several agents (Claude Code, Codex) may work on this repo. To avoid conflicts:
 - **Frame performance.** Many live iframes get heavy. Offscreen frames should pause and show a snapshot.
 - **Compiled binary.** `bun build --compile` must embed the canvas build and the inspector script. Keep the smoke test green.
 
-## Model Functional Effect
 
-This repository adopts the service profile configured in `.functional-effect.json`.
-Follow `.claude/rules/functional-effect.md` for the configured functional-core paths, including in Codex. Keep decisions pure as `(state, input) => (state, commands)`; put boundary parsing, Effect services, interpreters and wiring in the shell. New package domain logic belongs under `src/core/`, with effectful adapters under `src/shell/`. Existing entry points remain in place.
-
-Use the Model Functional Effect design skill before new stateful features and the extract skill when separating decisions from existing IO. Continue to follow PLAN.md milestone gates. Run the plugin purity scan after changing core files and `bun run check` before declaring work done. The plugin automatic `bun test` verification requires separate user approval through `/functional-effect:verify approve`; configuration alone does not enable it.
-
-<!-- repo-playbook:start (dikelola oleh repo-playbook/install.sh; jangan edit manual) -->
 ## Workflow per fase
 
 - Sumber kebenaran: `docs/PLAN.md` (status fase), detail fase di PLAN.md atau `docs/phases/`, keputusan di `docs/DECISIONS.md`. Format: `.agents/playbook/formats.md`.

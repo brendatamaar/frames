@@ -1,4 +1,4 @@
-# M2 FR-4 Element to source — Model Functional Effect design
+# M2 FR-4 Element to source design
 
 Profile: service
 

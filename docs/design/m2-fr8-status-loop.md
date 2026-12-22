@@ -1,4 +1,4 @@
-# M2 FR-8 Status loop — Model Functional Effect design
+# M2 FR-8 Status loop design
 
 Profile: service
 

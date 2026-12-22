@@ -1,4 +1,4 @@
-# S4 click to source — Model Functional Effect design
+# S4 click to source design
 
 Profile: service
 

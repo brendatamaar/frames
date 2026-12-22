@@ -1,4 +1,4 @@
-# S1 proxy command — Model Functional Effect design
+# S1 proxy command design
 
 Profile: service
 

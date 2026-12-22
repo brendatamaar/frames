@@ -1,4 +1,4 @@
-# M2 FR-7 Deliver — Model Functional Effect design
+# M2 FR-7 Deliver design
 
 Profile: service
 

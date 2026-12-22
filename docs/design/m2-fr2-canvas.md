@@ -1,4 +1,4 @@
-# M2 FR-2 Canvas — Model Functional Effect design
+# M2 FR-2 Canvas design
 
 Profile: service
 

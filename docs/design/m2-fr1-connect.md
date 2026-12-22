@@ -1,4 +1,4 @@
-# M2 FR-1 Connect — Model Functional Effect design
+# M2 FR-1 Connect design
 
 Profile: service
 

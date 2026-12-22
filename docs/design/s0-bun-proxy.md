@@ -1,4 +1,4 @@
-# S0 Bun proxy — Model Functional Effect design
+# S0 Bun proxy design
 
 Profile: service
 

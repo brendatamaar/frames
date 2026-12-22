@@ -1,4 +1,4 @@
-# M2 frame performance — Model Functional Effect design
+# M2 frame performance design
 
 Profile: service
 

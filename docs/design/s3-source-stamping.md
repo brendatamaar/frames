@@ -1,4 +1,4 @@
-# S3 source stamping — Model Functional Effect design
+# S3 source stamping design
 
 Profile: service
 
